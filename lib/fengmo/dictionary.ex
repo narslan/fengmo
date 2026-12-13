@@ -56,8 +56,8 @@ defmodule Fengmo.Dictionary do
               e.traditional,
               ^prefix
             ),
-          # 2. Push capitalized proper nouns down
-          asc: fragment("CASE WHEN ? ~ '^[A-Z]' THEN 1 ELSE 0 END", e.pinyin),
+          # 2. Push capitalized proper nouns down (GLOB is case-sensitive in SQLite)
+          asc: fragment("CASE WHEN ? GLOB '[A-Z]*' THEN 1 ELSE 0 END", e.pinyin),
           # 3. Shorter headwords first (1-char -> 2-char -> 3+ char)
           asc: fragment("length(?)", e.simplified),
           # 4. Single chars by exact frequency; compounds by 1,000-rank tiers
@@ -69,7 +69,7 @@ defmodule Fengmo.Dictionary do
               e.frequency
             ),
           # 5. Richer definitions first within the same frequency tier
-          desc: fragment("coalesce(array_length(?, 1), 0)", e.definitions),
+          desc: fragment("coalesce(json_array_length(?), 0)", e.definitions),
           # 6. Tie-breakers
           asc_nulls_last: e.frequency,
           asc: e.simplified
@@ -95,13 +95,13 @@ defmodule Fengmo.Dictionary do
             e.pinyin_marked == ^q_lower or
             e.pinyin_compact == ^compact_q or
             like(e.pinyin_compact, ^compact_prefix) or
-            ilike(e.pinyin_plain, ^prefix) or
-            fragment("array_to_string(?, ' ') ILIKE ?", e.definitions, ^contains),
+            like(e.pinyin_plain, ^prefix) or
+            like(e.definitions, ^contains),
         order_by: [
           # 1. Exact pinyin (spaced or compact) -> Pinyin prefix -> English definition match
           asc:
             fragment(
-              "CASE WHEN ? = ? OR ? = ? OR ? = ? THEN 0 WHEN ? LIKE ? OR ? ILIKE ? THEN 1 ELSE 2 END",
+              "CASE WHEN ? = ? OR ? = ? OR ? = ? THEN 0 WHEN ? LIKE ? OR ? LIKE ? THEN 1 ELSE 2 END",
               e.pinyin,
               ^q,
               e.pinyin_plain,
@@ -114,7 +114,7 @@ defmodule Fengmo.Dictionary do
               ^prefix
             ),
           # 2. Push capitalized proper nouns down
-          asc: fragment("CASE WHEN ? ~ '^[A-Z]' THEN 1 ELSE 0 END", e.pinyin),
+          asc: fragment("CASE WHEN ? GLOB '[A-Z]*' THEN 1 ELSE 0 END", e.pinyin),
           # 3. Shorter headwords first
           asc: fragment("length(?)", e.simplified),
           # 4. Single chars by exact frequency; compounds by 1,000-rank tiers
@@ -126,7 +126,7 @@ defmodule Fengmo.Dictionary do
               e.frequency
             ),
           # 5. Richer definitions first
-          desc: fragment("coalesce(array_length(?, 1), 0)", e.definitions),
+          desc: fragment("coalesce(json_array_length(?), 0)", e.definitions),
           # 6. Tie-breakers
           asc_nulls_last: e.frequency,
           asc: e.simplified
@@ -423,7 +423,7 @@ defmodule Fengmo.Dictionary do
             e.simplified != ^glyph and e.traditional != ^glyph,
         order_by: [
           # 1. Push capitalized proper nouns (place/person names like Xi3 de2) down
-          asc: fragment("CASE WHEN ? ~ '^[A-Z]' THEN 1 ELSE 0 END", e.pinyin),
+          asc: fragment("CASE WHEN ? GLOB '[A-Z]*' THEN 1 ELSE 0 END", e.pinyin),
           # 2. Prefer words starting with the character (喜X before X喜)
           asc:
             fragment(
@@ -439,7 +439,7 @@ defmodule Fengmo.Dictionary do
           #    so rank 366 (喜) and rank 723 (欢) sit in the same common tier
           asc_nulls_last: fragment("(? / 10000000)", e.frequency),
           # 5. Within the same frequency tier, rank words with more definitions higher
-          desc: fragment("coalesce(array_length(?, 1), 0)", e.definitions),
+          desc: fragment("coalesce(json_array_length(?), 0)", e.definitions),
           # 6. Tie-break by exact frequency score
           asc_nulls_last: e.frequency,
           asc: e.simplified
