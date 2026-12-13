@@ -15,13 +15,18 @@ Each stroke is displayed on its own individual card so you can examine how every
 
 Data Sources & Licenses
 
-Fèngmò relies on the following open-source datasets and typefaces. If you redistribute builds or pre-seeded databases generated from these sources, please retain their respective attribution and license terms:
+Fèngmò relies on the following open-source datasets and typefaces.
+If you redistribute builds or pre-seeded databases generated from these sources,
+please retain their respective attribution and license terms:
+
 • Dictionary Definitions — CC-CEDICT
 • License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
-• Attribution: Chinese–English dictionary entries are sourced from CC-CEDICT (originally based on CEDICT by Paul Andrew Denisowski). Any redistributed or adapted database tables derived from CC-CEDICT must remain under CC BY-SA 4.0 with attribution.
+• Attribution: Chinese–English dictionary entries are sourced from CC-CEDICT (originally based on CEDICT by Paul Andrew Denisowski).
+Any redistributed or adapted database tables derived from CC-CEDICT must remain under CC BY-SA 4.0 with attribution.
 • Stroke Order & Character Decomposition — Make Me a Hanzi
 • License: Dual-licensed by dataset file:
-• Stroke vector graphics (graphics.txt / SVGs), derived from Arphic PL KaitiM GB and Arphic PL UKai, are licensed under the Arphic Public License (APL).
+• Stroke vector graphics (graphics.txt / SVGs),
+derived from Arphic PL KaitiM GB and Arphic PL UKai, are licensed under the Arphic Public License (APL).
 • Character metadata (dictionary.txt), derived from Unihan and CJKlib, is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
 • Attribution: Created by Shaunak Kishore using font data released by Arphic Technology Co., Ltd.
 • Oracle Bone Script Typography — Oracular (镜原甲骨文)

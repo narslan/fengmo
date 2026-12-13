@@ -22,7 +22,7 @@ defmodule Mix.Tasks.CreateCharacters do
 
   use Mix.Task
 
-  alias Fengmo.Dictionary.Character
+  alias Fengmo.Character
   alias Fengmo.Repo
 
   @default_app_path "priv/hanzi/dictionary.txt"
@@ -32,7 +32,7 @@ defmodule Mix.Tasks.CreateCharacters do
   def run(args) do
     Mix.Task.run("app.start", [])
 
-    {opts, positional, _} =
+    {opts, _positional, _} =
       OptionParser.parse(args,
         switches: [
           file: :string,
@@ -46,7 +46,7 @@ defmodule Mix.Tasks.CreateCharacters do
         ]
       )
 
-    file_path = default_app_path
+    file_path = @default_app_path
     batch_size = Keyword.get(opts, :batch_size, @default_batch_size)
 
     unless File.exists?(file_path) do
