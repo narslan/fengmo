@@ -1,0 +1,533 @@
+defmodule Sisheng.Renderer do
+  use Blendend.Draw
+  alias Blendend.Path
+  alias Sisheng.BlendendText
+
+  @moduledoc """
+  Evaluates Blendend.Draw code and returns base64-encoded PNG output.
+  Provides character rendering via typography and vector stroke path construction.
+  """
+
+  @doc """
+  Renders text or character strokes onto a 700×700 Tianzige (田字格) canvas.
+
+  Accepts optional `strokes: [svg_path, ...]` via `opts`. When rendering a single glyph
+  with non-empty SVG strokes, draws directly from those vector paths; otherwise falls
+  back to typography using the cached system/bundle font.
+  """
+  @spec render(String.t(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
+  def render(code, opts \\ []) when is_binary(code) do
+    trimmed = String.trim(code)
+    strokes = Keyword.get(opts, :strokes, [])
+
+    if is_list(strokes) and strokes != [] and String.length(trimmed) <= 1 do
+      stroke_opts =
+        opts
+        |> Keyword.put_new(:size, 700)
+        |> Keyword.put_new(:padding, 28)
+
+      render_strokes(strokes, stroke_opts)
+    else
+      render_text(trimmed)
+    end
+  end
+
+  defp render_text(trimmed) do
+    size = 700
+    padding = 28
+    len = String.length(trimmed)
+
+    {font_size, x, y} =
+      cond do
+        len <= 1 -> {400, 150, 520}
+        len == 2 -> {230, 120, 440}
+        len == 3 -> {160, 110, 410}
+        true -> {110, 110, 390}
+      end
+
+    grid_color = rgb(235, 220, 210)
+    border_color = rgb(210, 180, 170)
+    {bw, cw, dw} = grid_stroke_widths(size)
+
+    try do
+      fonts = BlendendText.font_pair(font_size, latin_style: "Bold")
+
+      draw_x =
+        if len == 1 do
+          x
+        else
+          max(padding + 12.0, (size - BlendendText.measure_width(fonts, trimmed)) / 2.0)
+        end
+
+      result =
+        draw size, size do
+          clear(fill: rgb(250, 248, 245))
+          draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
+          BlendendText.draw_text(fonts, draw_x, y, trimmed)
+        end
+
+      handle_draw_result(result)
+    rescue
+      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  @doc """
+  Renders a multi-syllabic Chinese phrase horizontally with tone-marked pinyin
+  centered above each character, allowing adjustable character size and color.
+
+  Options:
+    * `:char_size` - Han character font size in px (`44..140`, default `88`)
+    * `:color` - `:ink`, `:cinnabar`, `:jade`, `:cobalt`, `:amber`, `:tone`, `{r, g, b}`, or `"#RRGGBB"`
+    * `:show_pinyin` - boolean indicating whether to draw pinyin above each character (default `true`)
+    * `:bg_color` - background color (default `{250, 248, 245}`)
+  """
+  @spec render_phrase([map() | String.t()], keyword()) :: {:ok, String.t()} | {:error, String.t()}
+  def render_phrase(syllables, opts \\ [])
+
+  def render_phrase([], _opts), do: {:error, "No phrase syllables provided"}
+
+  def render_phrase(syllables, opts) when is_list(syllables) do
+    normalized =
+      Enum.map(syllables, fn
+        %{glyph: g} = s ->
+          %{glyph: g, pinyin: Map.get(s, :pinyin) || "", tone: Map.get(s, :tone)}
+
+        g when is_binary(g) ->
+          %{glyph: g, pinyin: "", tone: nil}
+      end)
+
+    char_size = opts |> Keyword.get(:char_size, 88) |> max(44) |> min(140)
+    show_pinyin = Keyword.get(opts, :show_pinyin, true)
+    color_opt = Keyword.get(opts, :color, :ink)
+
+    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, {224, 212, 200}) |> resolve_color()
+    divider_color = opts |> Keyword.get(:divider_color, {236, 226, 216}) |> resolve_color()
+    muted_pinyin_color = resolve_color({100, 116, 139})
+
+    pinyin_size = max(round(char_size * 0.28), 16)
+    max_per_row = 6
+    count = length(normalized)
+    cols = min(count, max_per_row)
+    rows = div(count + max_per_row - 1, max_per_row)
+
+    try do
+      char_fonts = BlendendText.font_pair(char_size, latin_style: "Bold")
+      pinyin_fonts = BlendendText.font_pair(pinyin_size, latin_style: "Medium")
+
+      max_pinyin_w =
+        if show_pinyin do
+          normalized
+          |> Enum.map(fn s -> BlendendText.measure_width(pinyin_fonts, s.pinyin) end)
+          |> Enum.max(fn -> 0.0 end)
+        else
+          0.0
+        end
+
+      cell_w = max(round(char_size * 1.38), ceil(max_pinyin_w) + 24)
+      pinyin_band_h = if show_pinyin, do: round(pinyin_size * 1.65), else: 0
+      char_band_h = round(char_size * 1.24)
+      cell_h = pinyin_band_h + char_band_h
+      pad_x = 36
+      pad_y = 26
+      row_gap = 12
+
+      width = max(round(cols * cell_w + pad_x * 2), 420)
+      height = max(round(rows * cell_h + max(rows - 1, 0) * row_gap + pad_y * 2), 180)
+
+      result =
+        draw width, height do
+          clear(fill: bg_color)
+
+          rect(
+            2,
+            2,
+            width - 4,
+            height - 4,
+            stroke: border_color,
+            stroke_width: 2,
+            fill: nil
+          )
+
+          Enum.each(Enum.with_index(normalized), fn {syl, idx} ->
+            col = rem(idx, cols)
+            row = div(idx, cols)
+
+            cell_left = pad_x + col * cell_w
+            cell_top = pad_y + row * (cell_h + row_gap)
+            cx = cell_left + cell_w / 2.0
+
+            {char_col, py_col} = phrase_syllable_colors(color_opt, syl.tone, muted_pinyin_color)
+
+            # Subtle character guide box & baseline under pinyin
+            if show_pinyin and syl.pinyin != "" do
+              py_w = BlendendText.measure_width(pinyin_fonts, syl.pinyin)
+              py_y = cell_top + pinyin_size + 2
+
+              BlendendText.draw_text(
+                pinyin_fonts,
+                cx - py_w / 2.0,
+                py_y,
+                syl.pinyin,
+                fill: py_col
+              )
+
+              guide_y = cell_top + pinyin_band_h - 4
+
+              line(cell_left + 10, guide_y, cell_left + cell_w - 10, guide_y,
+                stroke: divider_color,
+                stroke_width: 1
+              )
+            end
+
+            han_w = BlendendText.measure_width(char_fonts, syl.glyph)
+            han_y = cell_top + pinyin_band_h + round(char_size * 0.94)
+
+            BlendendText.draw_text(
+              char_fonts,
+              cx - han_w / 2.0,
+              han_y,
+              syl.glyph,
+              fill: char_col
+            )
+          end)
+        end
+
+      handle_draw_result(result)
+    rescue
+      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  @doc """
+  Builds a `Blendend.Path` struct from a MakeMeHanzi SVG stroke string.
+  Scales coordinates and applies Y-axis flipping from font baseline (900.0 - y).
+  """
+  @spec build_stroke_path(String.t(), number(), number()) :: Blendend.Path.t()
+  def build_stroke_path(stroke, size, padding \\ 12) when is_binary(stroke) do
+    drawable = size - 2 * padding
+    scale = drawable / 1024.0
+
+    tx = fn x -> padding + x * scale end
+    ty = fn y -> padding + (900.0 - y) * scale end
+
+    tokens = String.split(stroke, ~r/[,\s]+/, trim: true)
+    path = Path.new!()
+    parse_stroke_tokens(tokens, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens([], path, _tx, _ty), do: path
+
+  defp parse_stroke_tokens(["M", x, y | rest], path, tx, ty) do
+    Path.move_to!(path, tx.(parse_num(x)), ty.(parse_num(y)))
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens(["L", x, y | rest], path, tx, ty) do
+    Path.line_to!(path, tx.(parse_num(x)), ty.(parse_num(y)))
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens(["Q", x1, y1, x2, y2 | rest], path, tx, ty) do
+    Path.quad_to!(
+      path,
+      tx.(parse_num(x1)),
+      ty.(parse_num(y1)),
+      tx.(parse_num(x2)),
+      ty.(parse_num(y2))
+    )
+
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens(["C", x1, y1, x2, y2, x3, y3 | rest], path, tx, ty) do
+    Path.cubic_to!(
+      path,
+      tx.(parse_num(x1)),
+      ty.(parse_num(y1)),
+      tx.(parse_num(x2)),
+      ty.(parse_num(y2)),
+      tx.(parse_num(x3)),
+      ty.(parse_num(y3))
+    )
+
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens(["Z" | rest], path, tx, ty) do
+    Path.close!(path)
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_stroke_tokens([_ | rest], path, tx, ty) do
+    parse_stroke_tokens(rest, path, tx, ty)
+  end
+
+  defp parse_num(binary) when is_binary(binary) do
+    case Float.parse(binary) do
+      {f, _} -> f
+      :error -> 0.0
+    end
+  end
+
+  defp parse_num(num) when is_number(num), do: num * 1.0
+
+  @doc """
+  Renders consecutive cumulative stroke order steps for a character.
+  Returns `{:ok, [%{step: 1, total: N, image_base64: "..."}]}` or `{:error, reason}`.
+  """
+  @spec render_consecutive_strokes([String.t()], keyword()) ::
+          {:ok, [map()]} | {:error, String.t()}
+  def render_consecutive_strokes(strokes, opts \\ [])
+
+  def render_consecutive_strokes([], _opts), do: {:ok, []}
+
+  def render_consecutive_strokes(strokes, opts) when is_list(strokes) do
+    size = Keyword.get(opts, :size, 140)
+    padding = Keyword.get(opts, :padding, 12)
+    grid_color = Keyword.get(opts, :grid_color, rgb(238, 226, 218))
+    border_color = Keyword.get(opts, :border_color, rgb(218, 204, 196))
+    bg_color = Keyword.get(opts, :bg_color, rgb(250, 248, 245))
+    ink_color = Keyword.get(opts, :ink_color, rgb(45, 55, 72))
+    active_color = Keyword.get(opts, :active_color, rgb(215, 38, 56))
+
+    total = length(strokes)
+
+    try do
+      paths = Enum.map(strokes, &build_stroke_path(&1, size, padding))
+
+      steps =
+        Enum.map(1..total, fn step ->
+          result =
+            draw size, size do
+              clear(fill: bg_color)
+
+              draw_tianzige_grid(size, padding, border_color, grid_color, 1.5, 1, 0.5)
+
+              # Render completed strokes up to step - 1 in ink color
+              Enum.each(Enum.take(paths, step - 1), fn p ->
+                fill_path(p, fill: ink_color)
+              end)
+
+              # Render current active stroke in cinnabar red
+              curr_path = Enum.at(paths, step - 1)
+              fill_path(curr_path, fill: active_color)
+            end
+
+          case result do
+            {:ok, base64} ->
+              %{step: step, total: total, image_base64: base64}
+
+            {:error, reason} ->
+              raise "Step #{step} render failed: #{inspect(reason)}"
+          end
+        end)
+
+      {:ok, steps}
+    rescue
+      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  @doc """
+  Renders all strokes of a character together on a single canvas.
+  """
+  @spec render_strokes([String.t()], keyword()) :: {:ok, String.t()} | {:error, String.t()}
+  def render_strokes(strokes, opts \\ [])
+
+  def render_strokes([], _opts), do: {:error, "No strokes provided"}
+
+  def render_strokes(strokes, opts) when is_list(strokes) do
+    size = Keyword.get(opts, :size, 700)
+    padding = Keyword.get(opts, :padding, 28)
+    grid_color = opts |> Keyword.get(:grid_color, {235, 220, 210}) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, {210, 180, 170}) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+
+    {bw, cw, dw} = grid_stroke_widths(size)
+
+    try do
+      paths = Enum.map(strokes, &build_stroke_path(&1, size, padding))
+
+      result =
+        draw size, size do
+          clear(fill: bg_color)
+          draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
+
+          Enum.each(paths, fn p ->
+            fill_path(p, fill: ink_color)
+          end)
+        end
+
+      handle_draw_result(result)
+    rescue
+      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  defp phrase_syllable_colors(color_opt, _tone, muted_pinyin_color) do
+    {resolve_phrase_color(color_opt), muted_pinyin_color}
+  end
+
+  defp resolve_phrase_color("#" <> hex) when byte_size(hex) == 6 do
+    case {Integer.parse(String.slice(hex, 0, 2), 16), Integer.parse(String.slice(hex, 2, 2), 16),
+          Integer.parse(String.slice(hex, 4, 2), 16)} do
+      {{r, ""}, {g, ""}, {b, ""}} -> rgb(r, g, b)
+      _ -> rgb(45, 55, 72)
+    end
+  end
+
+  defp resolve_phrase_color(other), do: resolve_color(other)
+
+  @doc """
+  Renders a compact Blend2D Tianzige icon for a decomposition component or radical.
+  Prefers SVG stroke paths from the database `strokes` column; falls back to glyph typography
+  when stroke paths are unavailable.
+  """
+  @spec render_component_icon(String.t(), [String.t()], keyword()) ::
+          {:ok, String.t()} | {:error, String.t()}
+  def render_component_icon(glyph, strokes, opts \\ []) when is_binary(glyph) do
+    size = Keyword.get(opts, :size, 96)
+    padding = Keyword.get(opts, :padding, 8)
+    grid_color = opts |> Keyword.get(:grid_color, {238, 226, 218}) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, {218, 204, 196}) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+
+    if is_list(strokes) and strokes != [] do
+      render_strokes(strokes,
+        size: size,
+        padding: padding,
+        grid_color: grid_color,
+        border_color: border_color,
+        bg_color: bg_color,
+        ink_color: ink_color
+      )
+    else
+      {bw, cw, dw} = grid_stroke_widths(size)
+
+      try do
+        fonts = BlendendText.font_pair(round(size * 0.6))
+
+        result =
+          draw size, size do
+            clear(fill: bg_color)
+            draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
+
+            BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
+              fill: ink_color
+            )
+          end
+
+        handle_draw_result(result)
+      rescue
+        e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+      catch
+        kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+      end
+    end
+  end
+
+  @doc """
+  Renders a ancient scripts of a character with an appropriate font.
+  """
+  @spec render_ancient_script(String.t(), keyword()) ::
+          {:ok, String.t()} | {:error, String.t()}
+  def render_ancient_script(glyph, opts \\ []) when is_binary(glyph) do
+    size = Keyword.get(opts, :size, 256)
+    # padding = Keyword.get(opts, :padding, 8)
+    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+
+    try do
+      fonts = BlendendText.fonts_ancient(round(size * 0.6))
+
+      result =
+        draw size, size do
+          clear(fill: bg_color)
+          oracle_font = Map.fetch!(fonts, :oracle)
+          text(oracle_font, 80, 180, glyph, fill: ink_color)
+          # draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
+
+          # BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
+          # fill: ink_color
+          # )
+        end
+
+      handle_draw_result(result)
+    rescue
+      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  defp handle_draw_result({:ok, base64}) when is_binary(base64), do: {:ok, base64}
+  defp handle_draw_result({:error, reason}), do: {:error, format_reason(reason)}
+  defp handle_draw_result(other), do: {:error, "unexpected result: #{inspect(other)}"}
+
+  defp grid_stroke_widths(size) when size <= 200, do: {1.5, 1, 0.5}
+  defp grid_stroke_widths(_size), do: {3, 2, 1}
+
+  defp resolve_color({r, g, b}), do: rgb(r, g, b)
+  defp resolve_color({r, g, b, a}), do: rgb(r, g, b, a)
+  defp resolve_color(color), do: color
+
+  defp draw_tianzige_grid(size, padding, border_color, grid_color, border_w, cross_w, diag_w) do
+    rect(
+      padding,
+      padding,
+      size - 2 * padding,
+      size - 2 * padding,
+      stroke: border_color,
+      stroke_width: border_w,
+      fill: nil
+    )
+
+    line(div(size, 2), padding, div(size, 2), size - padding,
+      stroke: grid_color,
+      stroke_width: cross_w
+    )
+
+    line(padding, div(size, 2), size - padding, div(size, 2),
+      stroke: grid_color,
+      stroke_width: cross_w
+    )
+
+    line(padding, padding, size - padding, size - padding,
+      stroke: grid_color,
+      stroke_width: diag_w
+    )
+
+    line(size - padding, padding, padding, size - padding,
+      stroke: grid_color,
+      stroke_width: diag_w
+    )
+  end
+
+  defp format_reason(reason) when is_binary(reason) do
+    reason = String.trim(reason)
+    if reason == "", do: "Unknown error", else: reason
+  end
+
+  defp format_reason(reason), do: inspect(reason)
+
+  defp format_failure(kind, reason, stacktrace) do
+    formatted =
+      kind
+      |> Exception.format(reason, stacktrace)
+      |> String.trim()
+
+    if formatted == "", do: inspect({kind, reason}), else: formatted
+  end
+end
