@@ -85,20 +85,37 @@ defmodule Fengmo.Dictionary do
     compact_q = String.replace(q_lower, ~r/\s+/, "")
     prefix = "#{q_lower}%"
     compact_prefix = "#{compact_q}%"
-    contains = "%#{q_lower}%"
+    fts_query = build_fts_query(q_lower)
+
+    fts_clause =
+      if fts_query do
+        dynamic(
+          [e],
+          fragment(
+            "id IN (SELECT rowid FROM dictionary_entries_fts WHERE dictionary_entries_fts MATCH ?)",
+            ^fts_query
+          )
+        )
+      else
+        dynamic([e], like(e.definitions, ^"%#{q_lower}%"))
+      end
+
+    base_where =
+      dynamic(
+        [e],
+        e.pinyin == ^q or
+          e.pinyin_plain == ^q_lower or
+          e.pinyin_marked == ^q_lower or
+          e.pinyin_compact == ^compact_q or
+          like(e.pinyin_compact, ^compact_prefix) or
+          like(e.pinyin_plain, ^prefix)
+      )
 
     query_schema =
       from(e in DictionaryEntry,
-        where:
-          e.pinyin == ^q or
-            e.pinyin_plain == ^q_lower or
-            e.pinyin_marked == ^q_lower or
-            e.pinyin_compact == ^compact_q or
-            like(e.pinyin_compact, ^compact_prefix) or
-            like(e.pinyin_plain, ^prefix) or
-            like(e.definitions, ^contains),
+        where: ^dynamic([e], ^base_where or ^fts_clause),
         order_by: [
-          # 1. Exact pinyin (spaced or compact) -> Pinyin prefix -> English definition match
+          # 1. Exact pinyin (spaced or compact) -> Pinyin prefix -> English FTS5 match
           asc:
             fragment(
               "CASE WHEN ? = ? OR ? = ? OR ? = ? THEN 0 WHEN ? LIKE ? OR ? LIKE ? THEN 1 ELSE 2 END",
@@ -135,6 +152,27 @@ defmodule Fengmo.Dictionary do
       )
 
     Repo.all(query_schema)
+  end
+
+  # Tokenizes input into safe FTS5 quoted terms with prefix matching on the last token.
+  # Example: "oracle bone" -> "\"oracle\" \"bone\"*"
+  defp build_fts_query(q) do
+    tokens =
+      q
+      |> String.split(~r/[^\p{L}\p{N}]+/u, trim: true)
+
+    case tokens do
+      [] ->
+        nil
+
+      [single] ->
+        ~s("#{single}"*)
+
+      many ->
+        {init, [last]} = Enum.split(many, -1)
+        quoted_init = Enum.map_join(init, " ", &~s("#{&1}"))
+        ~s(#{quoted_init} "#{last}"*)
+    end
   end
 
   @doc """
