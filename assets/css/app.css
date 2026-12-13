@@ -1,0 +1,240 @@
+/* ==========================================================================
+   1. Design Tokens (Xuan Paper & Ink Palette)
+   ========================================================================== */
+:root {
+  --bg-paper: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2efe9;
+
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+
+  --accent-seal: #b91c1c;      /* Traditional vermilion seal-stamp accent */
+  --accent-seal-soft: #fef2f2;
+  --border-color: #e6e2da;
+
+  /* Tone indicator colors */
+  --tone-1: #b91c1c;
+  --tone-2: #b45309;
+  --tone-3: #15803d;
+  --tone-4: #1d4ed8;
+  --tone-5: #6b7280;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-cjk: "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-paper: #141312;
+    --bg-surface: #1d1b19;
+    --bg-subtle: #262320;
+
+    --ink-primary: #f5f3ef;
+    --ink-secondary: #b8b2a8;
+    --ink-muted: #8a8379;
+
+    --accent-seal: #ef4444;
+    --accent-seal-soft: #2c1717;
+    --border-color: #302c28;
+    --shadow-card: 0 1px 3px rgb(0 0 0 / 0.3);
+  }
+}
+
+/* ==========================================================================
+   2. Minimal Reset & Base Typography
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   3. App Shell & Search Bar
+   ========================================================================== */
+.app-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.search-header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  & .brand {
+    font-family: var(--font-cjk);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--accent-seal);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  & .search-input {
+    flex: 1;
+    padding: 0.65rem 0.95rem;
+    font-size: 1.05rem;
+    color: var(--ink-primary);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    outline: none;
+    transition: border-color 0.15s ease;
+
+    &:focus {
+      border-color: var(--accent-seal);
+    }
+  }
+}
+
+/* ==========================================================================
+   4. Dictionary Layout (Results Sidebar + Character Detail Pane)
+   ========================================================================== */
+.dictionary-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .dictionary-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  & .entry-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.65rem 0.85rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+
+    &:hover {
+      background: var(--bg-subtle);
+    }
+
+    &.is-active {
+      border-color: var(--accent-seal);
+      background: var(--accent-seal-soft);
+    }
+  }
+
+  & .entry-headword {
+    font-family: var(--font-cjk);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  & .entry-pinyin {
+    font-size: 0.85rem;
+    color: var(--ink-secondary);
+  }
+
+  & .entry-def {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ==========================================================================
+   5. Stroke-by-Stroke Cards & Ancient Scripts Grid
+   ========================================================================== */
+.section-title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.stroke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 0.75rem;
+
+  & .stroke-card {
+    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.5rem;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    & .stroke-index {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    & img, & svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  }
+}
+
+.ancient-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+
+  & .ancient-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+
+    & .script-label {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+  }
+}
+
+/* Tone utility helpers for syllable breakdowns */
+.tone-1 { color: var(--tone-1); }
+.tone-2 { color: var(--tone-2); }
+.tone-3 { color: var(--tone-3); }
+.tone-4 { color: var(--tone-4); }
+.tone-5 { color: var(--tone-5); }
