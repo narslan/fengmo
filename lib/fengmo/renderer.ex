@@ -50,7 +50,7 @@ defmodule Fengmo.Renderer do
     {bw, cw, dw} = grid_stroke_widths(size)
 
     try do
-      fonts = BlendendText.font_pair(font_size, latin_style: "Bold")
+      fonts = BlendendText.font_pair(font_size, latin_style: "Regular")
 
       draw_x =
         if len == 1 do
@@ -115,8 +115,8 @@ defmodule Fengmo.Renderer do
     rows = div(count + max_per_row - 1, max_per_row)
 
     try do
-      char_fonts = BlendendText.font_pair(char_size, latin_style: "Bold")
-      pinyin_fonts = BlendendText.font_pair(pinyin_size, latin_style: "Medium")
+      char_fonts = BlendendText.font_pair(char_size, latin_style: "Regular")
+      pinyin_fonts = BlendendText.font_pair(pinyin_size, latin_style: "Regular")
 
       max_pinyin_w =
         if show_pinyin do
