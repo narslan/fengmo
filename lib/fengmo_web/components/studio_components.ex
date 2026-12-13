@@ -1,14 +1,14 @@
-defmodule SishengWeb.StudioComponents do
+defmodule FengmoWeb.StudioComponents do
   @moduledoc """
   Shared header, tab navigation, search form, and history bar components
-  across Character Studio, CC-CEDICT Dictionary, and Voice & Pitch Studio.
+  across Characters and Dictionary entries.
   """
-  use SishengWeb, :html
+  use FengmoWeb, :html
 
-  attr :active_tab, :atom, required: true, values: [:character, :dictionary, :pitch]
+  attr :active_tab, :atom, required: true, values: [:character, :dictionary]
   attr :query, :string, default: nil
-  attr :title, :string, default: "词书 Cishu"
-  attr :subtitle, :string, default: "Cishu • Chinese Character Interface"
+  attr :title, :string, default: "fèngmò (凤墨 / 鳳墨)"
+  attr :subtitle, :string, default: "fèngmò • Chinese Character Interface"
   attr :description, :string, default: nil
 
   slot :inner_block
@@ -44,19 +44,7 @@ defmodule SishengWeb.StudioComponents do
               <.icon name="hero-book-open" class="size-4" />
               <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
             </.link>
-
-            <.link
-              navigate={~p"/pitch"}
-              class={tab_classes(@active_tab == :pitch)}
-            >
-              <.icon name="hero-microphone" class="size-4" />
-              <span>Voice & Pitch(声调)</span>
-            </.link>
           </nav>
-
-          <div class="flex items-center gap-4">
-            <Layouts.theme_toggle />
-          </div>
         </div>
 
         {render_slot(@inner_block)}

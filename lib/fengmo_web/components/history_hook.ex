@@ -1,7 +1,7 @@
-defmodule SishengWeb.HistoryHook do
+defmodule FengmoWeb.HistoryHook do
   import Phoenix.LiveView
   import Phoenix.Component
-  alias SishengWeb.StudioComponents
+  alias FengmoWeb.StudioComponents
 
   def on_mount(:default, _params, _session, socket) do
     socket =

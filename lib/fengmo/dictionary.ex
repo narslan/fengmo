@@ -1,18 +1,18 @@
-defmodule Sisheng.Dictionary do
+defmodule Fengmo.Dictionary do
   @moduledoc """
   Context module for querying Chinese dictionary entries and character details.
   """
 
   import Ecto.Query
-  alias Backend.Dictionary.Character
-  alias Backend.Dictionary.Entry
-  alias Sisheng.Repo
+  alias Fengmo.Character
+  alias Fengmo.DictionaryEntry
+  alias Fengmo.Repo
 
   @doc """
   Searches dictionary entries matching a query string.
   Matches simplified Chinese, traditional Chinese, pinyin, or English definitions.
   """
-  @spec search_entries(String.t(), integer()) :: [Entry.t()]
+  @spec search_entries(String.t(), integer()) :: [DictionaryEntry.t()]
   def search_entries(query, limit \\ 30)
 
   def search_entries("", _limit), do: []
@@ -34,7 +34,7 @@ defmodule Sisheng.Dictionary do
     contains = "%#{q}%"
 
     query_schema =
-      from(e in Entry,
+      from(e in DictionaryEntry,
         where:
           e.simplified == ^q or
             e.traditional == ^q or
@@ -88,7 +88,7 @@ defmodule Sisheng.Dictionary do
     contains = "%#{q_lower}%"
 
     query_schema =
-      from(e in Entry,
+      from(e in DictionaryEntry,
         where:
           e.pinyin == ^q or
             e.pinyin_plain == ^q_lower or
@@ -173,7 +173,7 @@ defmodule Sisheng.Dictionary do
   @doc """
   Loads database metadata (definition, pinyin, strokes) for each radical or component
   extracted from a character's `decomposition_pattern`.
-  Falls back to CEDICT `Entry` definitions when `Character.definition` is absent.
+  Falls back to CEDICT `DictionaryEntry` definitions when `Character.definition` is absent.
   """
   @spec get_decomposition_components(Character.t() | map() | nil) :: [map()]
   def get_decomposition_components(nil), do: []
@@ -255,7 +255,7 @@ defmodule Sisheng.Dictionary do
   defp load_fallback_entries([]), do: %{}
 
   defp load_fallback_entries(glyphs) do
-    from(e in Entry,
+    from(e in DictionaryEntry,
       where: e.simplified in ^glyphs or e.traditional in ^glyphs,
       order_by: [asc_nulls_last: e.frequency]
     )
@@ -327,7 +327,7 @@ defmodule Sisheng.Dictionary do
   end
 
   defp find_exact_phrase_entry(phrase) do
-    from(e in Entry,
+    from(e in DictionaryEntry,
       where: e.simplified == ^phrase or e.traditional == ^phrase,
       order_by: [asc_nulls_last: e.frequency],
       limit: 1
@@ -395,10 +395,10 @@ defmodule Sisheng.Dictionary do
   @doc """
   Gets CEDICT dictionary entries where the headword matches the character or word.
   """
-  @spec get_entries_for_character(String.t()) :: [Entry.t()]
+  @spec get_entries_for_character(String.t()) :: [DictionaryEntry.t()]
   def get_entries_for_character(glyph) when is_binary(glyph) do
     query =
-      from(e in Entry,
+      from(e in DictionaryEntry,
         where: e.simplified == ^glyph or e.traditional == ^glyph,
         order_by: [asc: e.pinyin]
       )
@@ -411,13 +411,13 @@ defmodule Sisheng.Dictionary do
   @doc """
   Gets common compounds and words that contain the given character.
   """
-  @spec get_compounds_containing(String.t(), integer()) :: [Entry.t()]
+  @spec get_compounds_containing(String.t(), integer()) :: [DictionaryEntry.t()]
   def get_compounds_containing(glyph, limit \\ 20) when is_binary(glyph) and limit > 0 do
     contains_pattern = "%#{glyph}%"
     prefix_pattern = "#{glyph}%"
 
     query =
-      from(e in Entry,
+      from(e in DictionaryEntry,
         where:
           (like(e.simplified, ^contains_pattern) or like(e.traditional, ^contains_pattern)) and
             e.simplified != ^glyph and e.traditional != ^glyph,

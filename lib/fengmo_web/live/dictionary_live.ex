@@ -1,9 +1,9 @@
-defmodule SishengWeb.DictionaryLive do
-  use SishengWeb, :live_view
-  on_mount SishengWeb.HistoryHook
+defmodule FengmoWeb.DictionaryLive do
+  use FengmoWeb, :live_view
+  on_mount FengmoWeb.HistoryHook
 
-  alias Sisheng.Dictionary
-  alias SishengWeb.StudioComponents
+  alias Fengmo.Dictionary
+  alias FengmoWeb.StudioComponents
 
   @impl true
   def mount(_params, _session, socket) do

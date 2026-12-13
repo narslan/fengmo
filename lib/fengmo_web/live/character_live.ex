@@ -1,10 +1,10 @@
-defmodule SishengWeb.CharacterLive do
-  use SishengWeb, :live_view
-  on_mount SishengWeb.HistoryHook
+defmodule FengmoWeb.CharacterLive do
+  use FengmoWeb, :live_view
+  on_mount FengmoWeb.HistoryHook
 
-  alias Sisheng.Dictionary
-  alias Sisheng.Renderer
-  alias SishengWeb.StudioComponents
+  alias Fengmo.Dictionary
+  alias Fengmo.Renderer
+  alias FengmoWeb.StudioComponents
 
   @component_palette [
     %{

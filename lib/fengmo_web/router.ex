@@ -18,6 +18,8 @@ defmodule FengmoWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    live "/character", CharacterLive, :index
+    live "/dictionary", DictionaryLive, :index
   end
 
   # Other scopes may use custom stacks.

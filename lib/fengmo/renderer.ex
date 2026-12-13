@@ -1,7 +1,7 @@
-defmodule Sisheng.Renderer do
+defmodule Fengmo.Renderer do
   use Blendend.Draw
   alias Blendend.Path
-  alias Sisheng.BlendendText
+  alias Fengmo.BlendendText
 
   @moduledoc """
   Evaluates Blendend.Draw code and returns base64-encoded PNG output.

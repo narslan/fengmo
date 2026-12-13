@@ -1,4 +1,4 @@
-defmodule Sisheng.BlendendText do
+defmodule Fengmo.BlendendText do
   @moduledoc """
   Script-aware text rendering and font resolution for Blend2D canvases.
 
@@ -10,7 +10,7 @@ defmodule Sisheng.BlendendText do
   use Blendend.Draw
 
   @han_family "Fandol Kai"
-  @latin_family "Maple Mono"
+  @latin_family "Fandol Kai"
   @oracle_family "Culture Jiaguwen"
   @bronze_family "Culture Jinwen"
   @seal_family "Culture Xiaozhuan"
