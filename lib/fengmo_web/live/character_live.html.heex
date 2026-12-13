@@ -1,5 +1,5 @@
 <Layouts.app flash={@flash}>
-  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+  <div>
     <StudioComponents.studio_header
       active_tab={:character}
       query={@code}
@@ -17,63 +17,54 @@
     </StudioComponents.studio_header>
 
     <!-- Main Content 2-Column Grid -->
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <div>
       <!-- Left Column: Tianzige Preview & Character Definition/Etymology (6 cols) -->
-      <div class="space-y-6 lg:col-span-6">
+      <div>
         <!-- Calligraphy Preview Card -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              <.icon name="hero-pencil-square" class="size-4 text-emerald-600" />
+        <div>
+          <div>
+            <h2>
+              <.icon name="hero-pencil-square" />
               <span>Tianzige Calligraphy Canvas</span>
             </h2>
             <%= if @render_ms do %>
-              <div class="flex items-center gap-2">
+              <div>
                 <%= if @render_mode do %>
-                  <span class={[
-                    "rounded-md border px-2 py-0.5 text-[11px] font-medium",
-                    if(@render_mode == :strokes,
-                      do:
-                        "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300",
-                      else:
-                        "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    )
-                  ]}>
+                  <span>
                     {if @render_mode == :strokes, do: "SVG Strokes", else: "Font"}
                   </span>
                 <% end %>
-                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                <span>
                   {@render_ms} ms
                 </span>
               </div>
             <% end %>
           </div>
 
-          <div class="relative flex items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-[#FAF8F5] p-4 shadow-inner dark:border-slate-800 dark:bg-slate-950">
+          <div>
             <%= if @image_base64 do %>
               <img
                 id="playground-render-image"
                 src={"data:image/png;base64," <> @image_base64}
                 alt="Rendered character preview"
-                class="block h-auto w-full max-w-[620px] rounded-xl shadow-sm transition-all"
               />
             <% else %>
-              <div class="flex h-[420px] w-full items-center justify-center text-slate-400">
+              <div>
                 <%= if @rendering? do %>
-                  <div class="flex flex-col items-center gap-2">
-                    <.icon name="hero-arrow-path" class="size-7 animate-spin text-emerald-600" />
-                    <span class="text-xs">Generating calligraphy canvas...</span>
+                  <div>
+                    <.icon name="hero-arrow-path" />
+                    <span>Generating calligraphy canvas...</span>
                   </div>
                 <% else %>
-                  <span class="text-sm">Type a character above to preview</span>
+                  <span>Type a character above to preview</span>
                 <% end %>
               </div>
             <% end %>
 
             <%= if @rendering? && @image_base64 do %>
-              <div class="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[1px] dark:bg-black/40">
-                <div class="flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-md dark:bg-slate-800 dark:text-slate-200">
-                  <.icon name="hero-arrow-path" class="size-4 animate-spin text-emerald-600" />
+              <div>
+                <div>
+                  <.icon name="hero-arrow-path" />
                   <span>Updating...</span>
                 </div>
               </div>
@@ -81,7 +72,7 @@
           </div>
 
           <%= if @error do %>
-            <div class="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            <div>
               {@error}
             </div>
           <% end %>
@@ -89,47 +80,44 @@
 
         <!-- Character Definition & Etymology Card -->
         <%= if @char_info do %>
-          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div class="mb-3 flex items-center justify-between">
-              <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                <.icon name="hero-identification" class="size-4 text-emerald-600" />
+          <div>
+            <div>
+              <h2>
+                <.icon name="hero-identification" />
                 <span>Character Overview</span>
               </h2>
-              <.link
-                navigate={~p"/dictionary?#{[q: @char_info.glyph]}"}
-                class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300"
-              >
-                <.icon name="hero-book-open" class="size-3.5 text-emerald-600" />
+              <.link navigate={~p"/dictionary?#{[q: @char_info.glyph]}"}>
+                <.icon name="hero-book-open" />
                 <span>CC-CEDICT Entries</span>
               </.link>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 text-sm">
-              <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                <span class="text-xs text-slate-500 dark:text-slate-400">Glyph</span>
-                <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div>
+              <div>
+                <span>Glyph</span>
+                <p>
                   {@char_info.glyph}
                 </p>
               </div>
 
-              <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                <span class="text-xs text-slate-500 dark:text-slate-400">Pinyin</span>
-                <p class="mt-1 text-lg font-semibold text-emerald-600 dark:text-emerald-400">
+              <div>
+                <span>Pinyin</span>
+                <p>
                   {@char_info.pinyin || "—"}
                 </p>
               </div>
             </div>
 
             <%= if @char_info.definition do %>
-              <div class="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                <span class="font-semibold text-slate-500 dark:text-slate-400">Character Definition: </span>
+              <div>
+                <span>Character Definition: </span>
                 {@char_info.definition}
               </div>
             <% end %>
 
             <%= if @char_info.etymology do %>
-              <div class="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                <span class="font-semibold text-slate-500 dark:text-slate-400">Etymology: </span>
+              <div>
+                <span>Etymology: </span>
                 {@char_info.etymology}
               </div>
             <% end %>
@@ -138,39 +126,38 @@
       </div>
 
       <!-- Right Column: Strokes (笔顺) & Radicals / Decomposition Components (6 cols) -->
-      <div class="space-y-6 lg:col-span-6">
+      <div>
         <!-- Consecutive Strokes (笔顺) Card -->
         <%= if @stroke_steps != [] || match?(%{strokes: [_ | _]}, @char_info) do %>
-          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                <.icon name="hero-queue-list" class="size-4 text-emerald-600" />
+          <div>
+            <div>
+              <h2>
+                <.icon name="hero-queue-list" />
                 <span>Strokes (笔顺)</span>
               </h2>
               <%= if @stroke_steps != [] do %>
-                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                <span>
                   {length(@stroke_steps)} Strokes
                 </span>
               <% else %>
-                <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                <span>
                   {length(@char_info.strokes)} Strokes
                 </span>
               <% end %>
             </div>
 
             <%= if @stroke_steps != [] do %>
-              <div class="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-6">
+              <div>
                 <%= for step <- @stroke_steps do %>
-                  <div class="group relative flex flex-col items-center rounded-xl border border-slate-200/80 bg-white p-2 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/90">
-                    <div class="relative aspect-square w-full overflow-hidden rounded-lg border border-slate-100 bg-[#FAF8F5] dark:border-slate-800/80 dark:bg-slate-950">
+                  <div>
+                    <div>
                       <img
                         src={"data:image/png;base64," <> step.image_base64}
                         alt={"Stroke step #{step.step} of #{step.total}"}
-                        class="h-full w-full object-contain"
                         loading="lazy"
                       />
                     </div>
-                    <span class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <span>
                       Step {step.step}
                     </span>
                   </div>
@@ -178,9 +165,9 @@
               </div>
             <% else %>
               <%= if @rendering? do %>
-                <div class="flex h-24 items-center justify-center text-slate-400">
-                  <div class="flex items-center gap-2 text-xs">
-                    <.icon name="hero-arrow-path" class="size-4 animate-spin text-emerald-600" />
+                <div>
+                  <div>
+                    <.icon name="hero-arrow-path" />
                     <span>Rendering stroke sequence...</span>
                   </div>
                 </div>
@@ -191,16 +178,16 @@
 
         <!-- Radicals & Decomposition Components Card -->
         <%= if @char_info do %>
-          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              <.icon name="hero-sparkles" class="size-4 text-emerald-600" />
+          <div>
+            <h2>
+              <.icon name="hero-sparkles" />
               <span>Radicals & Decomposition (部件)</span>
             </h2>
 
-            <div class="grid grid-cols-2 gap-3 text-sm">
-              <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                <span class="text-xs text-slate-500 dark:text-slate-400">Radicals</span>
-                <div class="mt-1 flex flex-wrap items-center gap-1.5 font-medium text-slate-800 dark:text-slate-200">
+            <div>
+              <div>
+                <span>Radicals</span>
+                <div>
                   <%= if Enum.empty?(@char_info.radicals || []) do %>
                     <span>—</span>
                   <% else %>
@@ -211,14 +198,6 @@
                         phx-click="select-glyph"
                         phx-value-glyph={rad}
                         title={"Search radical #{rad}"}
-                        class={[
-                          "rounded-md border px-2 py-0.5 text-base font-bold transition hover:scale-105",
-                          if(matched_comp,
-                            do: matched_comp.badge_class,
-                            else:
-                              "border-emerald-200 bg-emerald-50/70 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
-                          )
-                        ]}
                       >
                         {rad}
                       </button>
@@ -227,9 +206,9 @@
                 </div>
               </div>
 
-              <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                <span class="text-xs text-slate-500 dark:text-slate-400">Decomposition</span>
-                <div class="mt-1 flex flex-wrap items-center gap-0.5 font-mono text-lg font-medium text-slate-800 dark:text-slate-200">
+              <div>
+                <span>Decomposition</span>
+                <div>
                   <%= if Enum.empty?(@decomposition_tokens) do %>
                     <span>{@char_info.decomposition_pattern || "—"}</span>
                   <% else %>
@@ -240,15 +219,11 @@
                           phx-click="select-glyph"
                           phx-value-glyph={tok.text}
                           title={"Explore component #{tok.text}"}
-                          class={[
-                            "rounded px-1 font-sans font-bold transition hover:scale-110 hover:bg-white/80 dark:hover:bg-slate-900/80",
-                            tok.component.text_class
-                          ]}
                         >
                           {tok.text}
                         </button>
                       <% else %>
-                        <span class="text-slate-400 dark:text-slate-500">{tok.text}</span>
+                        <span>{tok.text}</span>
                       <% end %>
                     <% end %>
                   <% end %>
@@ -258,67 +233,59 @@
 
             <!-- Decomposition Radicals & Components Cards -->
             <%= if @decomposition_components != [] do %>
-              <div class="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <div class="mb-2.5 flex items-center justify-between">
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div>
+                <div>
+                  <h3>
                     Component Definitions
                   </h3>
-                  <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                  <span>
                     Click a component to explore
                   </span>
                 </div>
 
-                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
                   <%= for comp <- @decomposition_components do %>
                     <% icon_b64 = Map.get(@component_icons, comp.glyph) %>
                     <button
                       type="button"
                       phx-click="select-glyph"
                       phx-value-glyph={comp.glyph}
-                      class={[
-                        "group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-left transition duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/80",
-                        comp.card_hover_class
-                      ]}
                     >
                       <!-- Blendend Stroke Icon -->
-                      <div class="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-[#FAF8F5] shadow-2xs dark:border-slate-700/80 dark:bg-slate-950">
+                      <div>
                         <%= if icon_b64 do %>
                           <img
                             src={"data:image/png;base64," <> icon_b64}
                             alt={"Stroke icon for #{comp.glyph}"}
-                            class="size-full object-contain"
                           />
                         <% else %>
-                          <span class={["text-2xl font-bold", comp.text_class]}>
+                          <span>
                             {comp.glyph}
                           </span>
                         <% end %>
                       </div>
 
                       <!-- Component Metadata & DB Definition -->
-                      <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                          <span class={["text-xl font-bold leading-none", comp.text_class]}>
+                      <div>
+                        <div>
+                          <span>
                             {comp.glyph}
                           </span>
 
                           <%= if comp.pinyin do %>
-                            <span class={[
-                              "rounded-md border px-1.5 py-0.5 text-[11px] font-semibold leading-none",
-                              comp.badge_class
-                            ]}>
+                            <span>
                               {comp.pinyin}
                             </span>
                           <% end %>
 
                           <%= if comp.is_radical? do %>
-                            <span class="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                            <span>
                               Radical
                             </span>
                           <% end %>
                         </div>
 
-                        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        <p>
                           {comp.definition || "No definition recorded"}
                         </p>
                       </div>
@@ -326,15 +293,14 @@
                   <% end %>
                 </div>
 
-                <div class="relative flex  shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-[#FAF8F5] shadow-2xs dark:border-slate-700/80 dark:bg-slate-950">
+                <div>
                   <%= if @ancient_scripts do %>
                     <img
                       src={"data:image/png;base64," <> @ancient_scripts}
                       alt="ancient script for "
-                      class="size-full object-contain"
                     />
                   <% else %>
-                    <span class={["text-2xl font-bold"]}>
+                    <span>
                       nothing ancient
                     </span>
                   <% end %>
@@ -343,20 +309,17 @@
             <% end %>
           </div>
         <% else %>
-          <div class="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
-            <.icon name="hero-information-circle" class="mx-auto size-8 text-slate-400" />
-            <p class="mt-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+          <div>
+            <.icon name="hero-information-circle" />
+            <p>
               No character stroke or radical data found for "{@code}".
             </p>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p>
               Character Studio analyzes single Chinese characters. For multi-character words, pinyin, or English queries, switch to the CC-CEDICT Dictionary tab.
             </p>
             <%= if @code != "" do %>
-              <.link
-                navigate={~p"/dictionary?#{[q: @code]}"}
-                class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-              >
-                <.icon name="hero-book-open" class="size-4" />
+              <.link navigate={~p"/dictionary?#{[q: @code]}"}>
+                <.icon name="hero-book-open" />
                 <span>Search "{@code}" in CC-CEDICT Dictionary</span>
               </.link>
             <% end %>
