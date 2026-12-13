@@ -11,6 +11,10 @@ config :fengmo,
   ecto_repos: [Fengmo.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :blendend_font,
+  font_paths: ["priv/fonts"],
+  include_system_fonts: false
+
 # Configure the endpoint
 config :fengmo, FengmoWeb.Endpoint,
   url: [host: "localhost"],
