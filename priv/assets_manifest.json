@@ -44,6 +44,15 @@
       "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/Chine-Culture-Jiaguwen.otf",
       "sha256": "fa1fe9ee843cbcc77de380dad3a002dd1609cd3e869b4a096de8bc10e408c441",
       "license": "OFL-1.1"
+    },
+    {
+      "id": "maple_mono",
+      "category": "font",
+      "style": "regular",
+      "destination": "priv/fonts/MapleMono-Regular.otf",
+      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/MapleMono-Regular.otf",
+      "sha256": "2c77d2bd924e57a40f627729bf2317ed1a3761b1f0463e9e071191f3682aa985",
+      "license": "OFL-1.1"
     }
   ]
 }

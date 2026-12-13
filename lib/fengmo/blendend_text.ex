@@ -10,7 +10,7 @@ defmodule Fengmo.BlendendText do
   use Blendend.Draw
 
   @han_family "Fandol Kai"
-  @latin_family "Fandol Kai"
+  @latin_family "Maple Mono"
   @oracle_family "Culture Jiaguwen"
   @bronze_family "Culture Jinwen"
   @seal_family "Culture Xiaozhuan"
