@@ -1,9 +1,9 @@
 <Layouts.app flash={@flash}>
-  <div>
+  <div class="app-shell">
     <StudioComponents.studio_header
       active_tab={:dictionary}
       query={@code}
-      subtitle="Cishu • CC-CEDICT Dictionary & Vocabulary Search"
+      subtitle="fèngmò (凤墨 / 鳳墨) • Dictionary & Vocabulary Search"
     >
       <StudioComponents.search_history_bar history={@history} active={@code} />
 
@@ -16,122 +16,104 @@
     </StudioComponents.studio_header>
 
     <!-- Dictionary Results Grid -->
-    <div>
-      <!-- Left/Main Column: CEDICT Entries (7 cols) -->
-      <div>
-        <div>
-          <div>
+    <div class="dictionary-layout">
+      <!-- Left/Main Column: CEDICT Entries -->
+      <div class="panel-stack">
+        <section class="card">
+          <div class="card-header">
             <h2>
-              <.icon name="hero-book-open" />
-              <span>CC-CEDICT Dictionary Definitions</span>
+              <.icon name="hero-book-open" class="icon-sm" />
+              <span>Dictionary Definitions</span>
             </h2>
-            <span>
-              {length(@entries)} matches
-            </span>
+            <span class="badge">{length(@entries)} matches</span>
           </div>
 
           <%= if Enum.empty?(@entries) do %>
-            <div>
-              <.icon name="hero-information-circle" />
-              <p>
-                No database entries found for "{@code}".
-              </p>
+            <div class="empty-state">
+              <.icon name="hero-information-circle" class="icon-md" />
+              <p>No database entries found for "{@code}".</p>
             </div>
           <% else %>
             <div>
               <%= for entry <- @entries do %>
-                <div>
-                  <div>
-                    <div>
+                <article class="dict-entry">
+                  <div class="dict-entry-top">
+                    <div class="headword-group">
                       <button
                         type="button"
                         phx-click="select-glyph"
                         phx-value-glyph={entry.simplified}
+                        class="headword-btn"
                       >
-                        <span>
-                          {entry.simplified}
-                        </span>
+                        {entry.simplified}
                       </button>
 
                       <%= if entry.traditional != entry.simplified do %>
-                        <span>
-                          [{entry.traditional}]
-                        </span>
+                        <span class="trad-variant">[{entry.traditional}]</span>
                       <% end %>
 
-                      <span>
-                        {entry.pinyin_marked || entry.pinyin}
-                      </span>
-                      <span>
-                        [{entry.pinyin}]
-                      </span>
+                      <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
+                      <span class="hint-text">[{entry.pinyin}]</span>
                     </div>
 
                     <%= if String.length(entry.simplified) == 1 do %>
                       <.link
                         navigate={~p"/character?#{[q: entry.simplified]}"}
+                        class="badge"
                         title="Strokes & radicals"
                       >
-                        <.icon name="hero-pencil-square" />
+                        <.icon name="hero-pencil-square" class="icon-xs" />
                         <span>Strokes</span>
                       </.link>
                     <% end %>
                   </div>
 
-                  <!-- Definitions list -->
                   <ol>
                     <%= for def_item <- entry.definitions do %>
                       <li>{def_item}</li>
                     <% end %>
                   </ol>
-                </div>
+                </article>
               <% end %>
             </div>
           <% end %>
-        </div>
+        </section>
       </div>
 
-      <!-- Right Column: Compounds & Related Vocabulary (5 cols) -->
-      <div>
-        <div>
-          <div>
+      <!-- Right Column: Compounds & Related Vocabulary -->
+      <div class="panel-stack">
+        <section class="card">
+          <div class="card-header">
             <h2>
-              <.icon name="hero-queue-list" />
+              <.icon name="hero-queue-list" class="icon-sm" />
               <span>Compounds & Vocabulary</span>
             </h2>
-            <span>Click any card to search</span>
+            <span class="hint-text">Click any card to search</span>
           </div>
 
           <%= if Enum.empty?(@compounds) do %>
-            <div>
-              <p>
-                No related compounds found for "{@code}".
-              </p>
+            <div class="empty-state">
+              <p>No related compounds found for "{@code}".</p>
             </div>
           <% else %>
-            <div>
+            <div class="compound-list">
               <%= for compound <- @compounds do %>
                 <button
                   type="button"
                   phx-click="select-glyph"
                   phx-value-glyph={compound.simplified}
+                  class="compound-card"
                 >
-                  <div>
-                    <span>
-                      {compound.simplified}
-                    </span>
-                    <span>
-                      {compound.pinyin_marked || compound.pinyin}
-                    </span>
+                  <div class="headword-group">
+                    <strong class="compound-headword">{compound.simplified}</strong>
+                    <span class="entry-pinyin">{compound.pinyin_marked || compound.pinyin}</span>
                   </div>
-                  <p>
-                    {Enum.join(compound.definitions, "; ")}
-                  </p>
+                  <p>{Enum.join(compound.definitions, "; ")}</p>
                 </button>
               <% end %>
             </div>
           <% end %>
-        </div>
+        </section>
       </div>
     </div>
   </div>

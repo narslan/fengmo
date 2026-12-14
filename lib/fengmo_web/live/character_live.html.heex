@@ -1,5 +1,5 @@
 <Layouts.app flash={@flash}>
-  <div>
+  <div class="app-shell">
     <StudioComponents.studio_header
       active_tab={:character}
       query={@code}
@@ -17,31 +17,29 @@
     </StudioComponents.studio_header>
 
     <!-- Main Content 2-Column Grid -->
-    <div>
-      <!-- Left Column: Tianzige Preview & Character Definition/Etymology (6 cols) -->
-      <div>
+    <div class="dictionary-layout">
+      <!-- Left Column: Tianzige Preview & Character Definition/Etymology -->
+      <div class="panel-stack">
         <!-- Calligraphy Preview Card -->
-        <div>
-          <div>
+        <section class="card">
+          <div class="card-header">
             <h2>
-              <.icon name="hero-pencil-square" />
+              <.icon name="hero-pencil-square" class="icon-sm" />
               <span>Tianzige Calligraphy Canvas</span>
             </h2>
             <%= if @render_ms do %>
-              <div>
+              <div class="chip-row">
                 <%= if @render_mode do %>
-                  <span>
+                  <span class="badge">
                     {if @render_mode == :strokes, do: "SVG Strokes", else: "Font"}
                   </span>
                 <% end %>
-                <span>
-                  {@render_ms} ms
-                </span>
+                <span class="badge">{@render_ms} ms</span>
               </div>
             <% end %>
           </div>
 
-          <div>
+          <div class="canvas-stage">
             <%= if @image_base64 do %>
               <img
                 id="playground-render-image"
@@ -49,12 +47,12 @@
                 alt="Rendered character preview"
               />
             <% else %>
-              <div>
+              <div class="empty-state">
                 <%= if @rendering? do %>
-                  <div>
-                    <.icon name="hero-arrow-path" />
+                  <span class="inline-status">
+                    <.icon name="hero-arrow-path" class="icon-sm is-spinning" />
                     <span>Generating calligraphy canvas...</span>
-                  </div>
+                  </span>
                 <% else %>
                   <span>Type a character above to preview</span>
                 <% end %>
@@ -62,141 +60,127 @@
             <% end %>
 
             <%= if @rendering? && @image_base64 do %>
-              <div>
-                <div>
-                  <.icon name="hero-arrow-path" />
+              <div class="canvas-overlay">
+                <span class="badge">
+                  <.icon name="hero-arrow-path" class="icon-xs is-spinning" />
                   <span>Updating...</span>
-                </div>
+                </span>
               </div>
             <% end %>
           </div>
 
           <%= if @error do %>
-            <div>
-              {@error}
-            </div>
+            <div class="alert-error">{@error}</div>
           <% end %>
-        </div>
+        </section>
 
         <!-- Character Definition & Etymology Card -->
         <%= if @char_info do %>
-          <div>
-            <div>
+          <section class="card">
+            <div class="card-header">
               <h2>
-                <.icon name="hero-identification" />
+                <.icon name="hero-identification" class="icon-sm" />
                 <span>Character Overview</span>
               </h2>
-              <.link navigate={~p"/dictionary?#{[q: @char_info.glyph]}"}>
-                <.icon name="hero-book-open" />
+              <.link navigate={~p"/dictionary?#{[q: @char_info.glyph]}"} class="badge">
+                <.icon name="hero-book-open" class="icon-xs" />
                 <span>CC-CEDICT Entries</span>
               </.link>
             </div>
 
-            <div>
+            <div class="kv-grid">
               <div>
-                <span>Glyph</span>
-                <p>
-                  {@char_info.glyph}
-                </p>
+                <span class="kv-label">Glyph</span>
+                <p class="kv-value">{@char_info.glyph}</p>
               </div>
 
               <div>
-                <span>Pinyin</span>
-                <p>
-                  {@char_info.pinyin || "—"}
-                </p>
+                <span class="kv-label">Pinyin</span>
+                <p class="kv-value">{@char_info.pinyin || "—"}</p>
               </div>
             </div>
 
             <%= if @char_info.definition do %>
-              <div>
-                <span>Character Definition: </span>
-                {@char_info.definition}
-              </div>
+              <p class="meta-line">
+                <strong>Character Definition:</strong> {@char_info.definition}
+              </p>
             <% end %>
 
             <%= if @char_info.etymology do %>
-              <div>
-                <span>Etymology: </span>
-                {@char_info.etymology}
-              </div>
+              <p class="meta-line">
+                <strong>Etymology:</strong> {@char_info.etymology}
+              </p>
             <% end %>
-          </div>
+          </section>
         <% end %>
       </div>
 
-      <!-- Right Column: Strokes (笔顺) & Radicals / Decomposition Components (6 cols) -->
-      <div>
+      <!-- Right Column: Strokes (笔顺) & Radicals / Decomposition Components -->
+      <div class="panel-stack">
         <!-- Consecutive Strokes (笔顺) Card -->
         <%= if @stroke_steps != [] || match?(%{strokes: [_ | _]}, @char_info) do %>
-          <div>
-            <div>
+          <section class="card">
+            <div class="card-header">
               <h2>
-                <.icon name="hero-queue-list" />
+                <.icon name="hero-queue-list" class="icon-sm" />
                 <span>Strokes (笔顺)</span>
               </h2>
-              <%= if @stroke_steps != [] do %>
-                <span>
-                  {length(@stroke_steps)} Strokes
-                </span>
-              <% else %>
-                <span>
-                  {length(@char_info.strokes)} Strokes
-                </span>
-              <% end %>
+              <span class="badge">
+                {if @stroke_steps != [],
+                  do: length(@stroke_steps),
+                  else: length(@char_info.strokes)} Strokes
+              </span>
             </div>
 
             <%= if @stroke_steps != [] do %>
-              <div>
+              <div class="stroke-grid">
                 <%= for step <- @stroke_steps do %>
-                  <div>
-                    <div>
-                      <img
-                        src={"data:image/png;base64," <> step.image_base64}
-                        alt={"Stroke step #{step.step} of #{step.total}"}
-                        loading="lazy"
-                      />
-                    </div>
-                    <span>
-                      Step {step.step}
-                    </span>
+                  <div class="stroke-card">
+                    <span class="stroke-index">Step {step.step}</span>
+                    <img
+                      src={"data:image/png;base64," <> step.image_base64}
+                      alt={"Stroke step #{step.step} of #{step.total}"}
+                      loading="lazy"
+                    />
                   </div>
                 <% end %>
               </div>
             <% else %>
               <%= if @rendering? do %>
-                <div>
-                  <div>
-                    <.icon name="hero-arrow-path" />
+                <div class="empty-state">
+                  <span class="inline-status">
+                    <.icon name="hero-arrow-path" class="icon-sm is-spinning" />
                     <span>Rendering stroke sequence...</span>
-                  </div>
+                  </span>
                 </div>
               <% end %>
             <% end %>
-          </div>
+          </section>
         <% end %>
 
         <!-- Radicals & Decomposition Components Card -->
         <%= if @char_info do %>
-          <div>
-            <h2>
-              <.icon name="hero-sparkles" />
-              <span>Radicals & Decomposition (部件)</span>
-            </h2>
+          <section class="card">
+            <div class="card-header">
+              <h2>
+                <.icon name="hero-sparkles" class="icon-sm" />
+                <span>Radicals & Decomposition (部件)</span>
+              </h2>
+            </div>
 
-            <div>
+            <div class="kv-grid">
               <div>
-                <span>Radicals</span>
-                <div>
+                <span class="kv-label">Radicals</span>
+                <div class="chip-row">
                   <%= if Enum.empty?(@char_info.radicals || []) do %>
                     <span>—</span>
                   <% else %>
                     <%= for rad <- @char_info.radicals do %>
-                      <% matched_comp = Enum.find(@decomposition_components, &(&1.glyph == rad)) %>
                       <button
                         type="button"
                         phx-click="select-glyph"
                         phx-value-glyph={rad}
+                        class="glyph-chip"
                         title={"Search radical #{rad}"}
                       >
                         {rad}
@@ -207,8 +191,8 @@
               </div>
 
               <div>
-                <span>Decomposition</span>
-                <div>
+                <span class="kv-label">Decomposition</span>
+                <div class="chip-row">
                   <%= if Enum.empty?(@decomposition_tokens) do %>
                     <span>{@char_info.decomposition_pattern || "—"}</span>
                   <% else %>
@@ -218,12 +202,13 @@
                           type="button"
                           phx-click="select-glyph"
                           phx-value-glyph={tok.text}
+                          class="glyph-chip"
                           title={"Explore component #{tok.text}"}
                         >
                           {tok.text}
                         </button>
                       <% else %>
-                        <span>{tok.text}</span>
+                        <span class="ids-operator">{tok.text}</span>
                       <% end %>
                     <% end %>
                   <% end %>
@@ -233,97 +218,77 @@
 
             <!-- Decomposition Radicals & Components Cards -->
             <%= if @decomposition_components != [] do %>
-              <div>
-                <div>
-                  <h3>
-                    Component Definitions
-                  </h3>
-                  <span>
-                    Click a component to explore
-                  </span>
+              <div class="subsection">
+                <div class="card-header">
+                  <h3>Component Definitions</h3>
+                  <span class="hint-text">Click a component to explore</span>
                 </div>
 
-                <div>
+                <div class="component-grid">
                   <%= for comp <- @decomposition_components do %>
                     <% icon_b64 = Map.get(@component_icons, comp.glyph) %>
                     <button
                       type="button"
                       phx-click="select-glyph"
                       phx-value-glyph={comp.glyph}
+                      class="component-card"
                     >
-                      <!-- Blendend Stroke Icon -->
-                      <div>
+                      <div class="component-icon">
                         <%= if icon_b64 do %>
                           <img
                             src={"data:image/png;base64," <> icon_b64}
                             alt={"Stroke icon for #{comp.glyph}"}
                           />
                         <% else %>
-                          <span>
-                            {comp.glyph}
-                          </span>
+                          <span>{comp.glyph}</span>
                         <% end %>
                       </div>
 
-                      <!-- Component Metadata & DB Definition -->
                       <div>
-                        <div>
-                          <span>
-                            {comp.glyph}
-                          </span>
-
+                        <div class="component-meta">
+                          <strong>{comp.glyph}</strong>
                           <%= if comp.pinyin do %>
-                            <span>
-                              {comp.pinyin}
-                            </span>
+                            <span>{comp.pinyin}</span>
                           <% end %>
-
                           <%= if comp.is_radical? do %>
-                            <span>
-                              Radical
-                            </span>
+                            <span class="badge">Radical</span>
                           <% end %>
                         </div>
 
-                        <p>
-                          {comp.definition || "No definition recorded"}
-                        </p>
+                        <p>{comp.definition || "No definition recorded"}</p>
                       </div>
                     </button>
                   <% end %>
                 </div>
-
-                <div>
-                  <%= if @ancient_scripts do %>
-                    <img
-                      src={"data:image/png;base64," <> @ancient_scripts}
-                      alt="ancient script for "
-                    />
-                  <% else %>
-                    <span>
-                      nothing ancient
-                    </span>
-                  <% end %>
-                </div>
               </div>
             <% end %>
-          </div>
+
+            <!-- Ancient Scripts Strip -->
+            <div class="ancient-strip">
+              <%= if @ancient_scripts do %>
+                <img
+                  src={"data:image/png;base64," <> @ancient_scripts}
+                  alt={"Ancient script forms for #{@char_info.glyph}"}
+                />
+              <% else %>
+                <span class="hint-text">No ancient script glyphs rendered</span>
+              <% end %>
+            </div>
+          </section>
         <% else %>
-          <div>
-            <.icon name="hero-information-circle" />
-            <p>
-              No character stroke or radical data found for "{@code}".
-            </p>
-            <p>
+          <section class="card empty-state">
+            <.icon name="hero-information-circle" class="icon-md" />
+            <p>No character stroke or radical data found for "{@code}".</p>
+            <p class="hint-text">
               Character Studio analyzes single Chinese characters. For multi-character words, pinyin, or English queries, switch to the CC-CEDICT Dictionary tab.
             </p>
             <%= if @code != "" do %>
-              <.link navigate={~p"/dictionary?#{[q: @code]}"}>
-                <.icon name="hero-book-open" />
+              <.link navigate={~p"/dictionary?#{[q: @code]}"} class="badge">
+                <.icon name="hero-book-open" class="icon-xs" />
                 <span>Search "{@code}" in CC-CEDICT Dictionary</span>
               </.link>
             <% end %>
-          </div>
+          </section>
         <% end %>
       </div>
     </div>

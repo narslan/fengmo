@@ -15,41 +15,33 @@ defmodule FengmoWeb.StudioComponents do
 
   def studio_header(assigns) do
     ~H"""
-    <div
-      id="studio-header"
-      phx-hook="SearchHistory"
-      class="mb-1 border-slate-200/80 bg-white/90 p-6 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
-    >
-      <div class="mb-1 border-slate-200/80 bg-white/90 p-6 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
-        <div class="flex flex-row md:flex-row md:justify-between">
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {@title}
-          </h1>
-          <nav
-            aria-label="Studio sections"
-            class="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800"
+    <header id="studio-header" phx-hook="SearchHistory" class="studio-header">
+      <div class="studio-topbar">
+        <h1 class="brand">{@title}</h1>
+
+        <nav class="studio-tabs" aria-label="Studio sections">
+          <.link
+            navigate={tab_path("/character", @query)}
+            class="tab-link"
+            aria-current={@active_tab == :character && "page"}
           >
-            <.link
-              navigate={tab_path("/character", @query)}
-              class={tab_classes(@active_tab == :character)}
-            >
-              <.icon name="hero-pencil-square" class="size-4" />
-              <span>Characters (字形 • Strokes & Radicals)</span>
-            </.link>
+            <.icon name="hero-pencil-square" class="icon-sm" />
+            <span>Characters (字形 • Strokes & Radicals)</span>
+          </.link>
 
-            <.link
-              navigate={tab_path("/dictionary", @query)}
-              class={tab_classes(@active_tab == :dictionary)}
-            >
-              <.icon name="hero-book-open" class="size-4" />
-              <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
-            </.link>
-          </nav>
-        </div>
-
-        {render_slot(@inner_block)}
+          <.link
+            navigate={tab_path("/dictionary", @query)}
+            class="tab-link"
+            aria-current={@active_tab == :dictionary && "page"}
+          >
+            <.icon name="hero-book-open" class="icon-sm" />
+            <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
+          </.link>
+        </nav>
       </div>
-    </div>
+
+      {render_slot(@inner_block)}
+    </header>
     """
   end
 
@@ -59,25 +51,18 @@ defmodule FengmoWeb.StudioComponents do
   def search_history_bar(assigns) do
     ~H"""
     <%= if length(@history) > 1 do %>
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="mr-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            <.icon name="hero-clock" class="size-3.5 text-emerald-600" /> History:
+      <div class="history-bar">
+        <div class="history-items">
+          <span class="history-label">
+            <.icon name="hero-clock" class="icon-xs" /> History:
           </span>
           <%= for h <- @history do %>
             <button
               type="button"
               phx-click="select-glyph"
               phx-value-glyph={h}
-              class={[
-                "inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition hover:scale-105",
-                if(@active == h,
-                  do:
-                    "border-emerald-500 bg-emerald-50 font-bold text-emerald-700 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300",
-                  else:
-                    "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                )
-              ]}
+              class="history-pill"
+              aria-pressed={h == @active}
             >
               {h}
             </button>
@@ -87,10 +72,10 @@ defmodule FengmoWeb.StudioComponents do
         <button
           type="button"
           phx-click="clear-history"
+          class="btn-ghost"
           title="Clear navigation history"
-          class="inline-flex items-center gap-1 text-xs text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-300"
         >
-          <.icon name="hero-trash" class="size-3.5" />
+          <.icon name="hero-trash" class="icon-xs" />
           <span>Clear</span>
         </button>
       </div>
@@ -106,27 +91,22 @@ defmodule FengmoWeb.StudioComponents do
 
   def search_form(assigns) do
     ~H"""
-    <.form
-      for={@form}
-      id={@id}
-      phx-change="code-change"
-      class="mt-4"
-    >
-      <div class="relative">
-        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+    <.form for={@form} id={@id} phx-change="code-change" class="search-form">
+      <div class="search-field">
+        <span class="search-icon">
           <%= if @loading do %>
-            <.icon name="hero-arrow-path" class="size-5 animate-spin text-emerald-600" />
+            <.icon name="hero-arrow-path" class="icon-md is-spinning" />
           <% else %>
-            <.icon name="hero-magnifying-glass" class="size-5" />
+            <.icon name="hero-magnifying-glass" class="icon-md" />
           <% end %>
-        </div>
+        </span>
         <.input
           field={@form[:code]}
           id={@input_id}
           type="text"
           phx-debounce="300"
           placeholder={@placeholder}
-          class="w-full rounded-xl border border-slate-300 bg-slate-50/50 py-3.5 pl-11 pr-4 text-base font-medium shadow-inner transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-900 dark:focus:ring-emerald-900"
+          class="search-input"
         />
       </div>
     </.form>
@@ -168,12 +148,4 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   defp tab_path(base, _), do: base
-
-  defp tab_classes(true) do
-    "inline-flex items-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 shadow-xs dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300"
-  end
-
-  defp tab_classes(false) do
-    "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300"
-  end
 end

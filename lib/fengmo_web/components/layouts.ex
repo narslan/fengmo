@@ -37,7 +37,7 @@ defmodule FengmoWeb.Layouts do
     ~H"""
     <header></header>
 
-    <main>
+    <main class="app-shell">
       {render_slot(@inner_block)}
     </main>
 
