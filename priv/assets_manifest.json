@@ -6,7 +6,7 @@
       "category": "data",
       "destination": "priv/repo/fengmo_dev.db.gz",
       "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/fengmo_dev.db.gz",
-      "sha256": "2ee0356c66f55a6c5deec9e9eebc20e0b10cc3f9ac23fc10c8660d8f5ac1797c",
+      "sha256": "2ee0859d965eee93cf57e0b1fb56a65fc1129a714d6ae3828cf8a85543f3d804",
       "license": "CC-BY-SA-4.0 / LGPL-3.0 / APL"
     },
     {
