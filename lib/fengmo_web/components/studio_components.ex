@@ -27,7 +27,7 @@ defmodule FengmoWeb.StudioComponents do
               aria-current={@active_tab == :character && "page"}
             >
               <.icon name="hero-pencil-square" class="icon-sm" />
-              <span>Characters (字形 • Strokes & Radicals)</span>
+              <span>Characters (字形 • Strokes)</span>
             </.link>
 
             <.link
@@ -36,7 +36,7 @@ defmodule FengmoWeb.StudioComponents do
               aria-current={@active_tab == :dictionary && "page"}
             >
               <.icon name="hero-book-open" class="icon-sm" />
-              <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
+              <span>Dictionary (词典 • Definitions)</span>
             </.link>
           </nav>
 
