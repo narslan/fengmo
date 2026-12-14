@@ -19,29 +19,69 @@ defmodule FengmoWeb.StudioComponents do
       <div class="studio-topbar">
         <h1 class="brand">{@title}</h1>
 
-        <nav class="studio-tabs" aria-label="Studio sections">
-          <.link
-            navigate={tab_path("/character", @query)}
-            class="tab-link"
-            aria-current={@active_tab == :character && "page"}
-          >
-            <.icon name="hero-pencil-square" class="icon-sm" />
-            <span>Characters (字形 • Strokes & Radicals)</span>
-          </.link>
+        <div class="topbar-actions">
+          <nav class="studio-tabs" aria-label="Studio sections">
+            <.link
+              navigate={tab_path("/character", @query)}
+              class="tab-link"
+              aria-current={@active_tab == :character && "page"}
+            >
+              <.icon name="hero-pencil-square" class="icon-sm" />
+              <span>Characters (字形 • Strokes & Radicals)</span>
+            </.link>
 
-          <.link
-            navigate={tab_path("/dictionary", @query)}
-            class="tab-link"
-            aria-current={@active_tab == :dictionary && "page"}
-          >
-            <.icon name="hero-book-open" class="icon-sm" />
-            <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
-          </.link>
-        </nav>
+            <.link
+              navigate={tab_path("/dictionary", @query)}
+              class="tab-link"
+              aria-current={@active_tab == :dictionary && "page"}
+            >
+              <.icon name="hero-book-open" class="icon-sm" />
+              <span>CC-CEDICT Dictionary (词典 • Definitions)</span>
+            </.link>
+          </nav>
+
+          <.theme_switcher />
+        </div>
       </div>
 
       {render_slot(@inner_block)}
     </header>
+    """
+  end
+
+  def theme_switcher(assigns) do
+    ~H"""
+    <div class="theme-switcher" role="group" aria-label="Color theme">
+      <button
+        type="button"
+        phx-click={JS.dispatch("phx:set-theme", detail: %{theme: "light"})}
+        class="theme-btn"
+        data-theme-option="light"
+        title="Xuan Paper (Light)"
+      >
+        <.icon name="hero-sun" class="icon-sm" />
+      </button>
+
+      <button
+        type="button"
+        phx-click={JS.dispatch("phx:set-theme", detail: %{theme: "dark"})}
+        class="theme-btn"
+        data-theme-option="dark"
+        title="Ink Stone (Dark)"
+      >
+        <.icon name="hero-moon" class="icon-sm" />
+      </button>
+
+      <button
+        type="button"
+        phx-click={JS.dispatch("phx:set-theme", detail: %{theme: "system"})}
+        class="theme-btn"
+        data-theme-option="system"
+        title="Match System Theme"
+      >
+        <.icon name="hero-computer-desktop" class="icon-sm" />
+      </button>
+    </div>
     """
   end
 

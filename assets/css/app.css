@@ -20,8 +20,10 @@
   --tone-4: #1d4ed8;
   --tone-5: #6b7280;
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-cjk: "FandolKai", "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-cjk:
+    "FandolKai", "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 6px;
@@ -29,8 +31,24 @@
   --shadow-card: 0 1px 2px rgb(28 25 23 / 0.05);
 }
 
+/* Explicit dark theme override OR system dark preference when set to "system" */
+:root[data-theme="dark"] {
+  --bg-paper: #141312;
+  --bg-surface: #1d1b19;
+  --bg-subtle: #262320;
+
+  --ink-primary: #f5f3ef;
+  --ink-secondary: #b8b2a8;
+  --ink-muted: #8a8379;
+
+  --accent-seal: #ef4444;
+  --accent-seal-soft: #2c1717;
+  --border-color: #302c28;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg-paper: #141312;
     --bg-surface: #1d1b19;
     --bg-subtle: #262320;
@@ -49,7 +67,9 @@
 /* ==========================================================================
    2. Minimal Reset & Base Typography
    ========================================================================== */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -65,14 +85,30 @@ body {
 /* ==========================================================================
    3. Icons & Animations
    ========================================================================== */
-.icon-xs { width: 0.875rem; height: 0.875rem; flex-shrink: 0; }
-.icon-sm { width: 1rem; height: 1rem; flex-shrink: 0; }
-.icon-md { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+.icon-xs {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+.icon-sm {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+.icon-md {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex-shrink: 0;
+}
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
-.is-spinning { animation: spin 0.9s linear infinite; }
+.is-spinning {
+  animation: spin 0.9s linear infinite;
+}
 
 /* ==========================================================================
    4. App Shell, Studio Header, Tabs & History Bar
@@ -266,7 +302,8 @@ body {
   gap: 0.75rem;
   margin-bottom: 0.85rem;
 
-  & h2, & h3 {
+  & h2,
+  & h3 {
     margin: 0;
     display: inline-flex;
     align-items: center;
@@ -368,7 +405,8 @@ body {
       color: var(--ink-muted);
     }
 
-    & img, & svg {
+    & img,
+    & svg {
       width: 100%;
       height: auto;
       display: block;
@@ -447,7 +485,11 @@ body {
     font-family: var(--font-cjk);
     font-size: 1.25rem;
 
-    & img { width: 100%; height: 100%; object-fit: contain; }
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
   }
 
   & p {
@@ -484,8 +526,13 @@ body {
   padding: 0.85rem 0;
   border-bottom: 1px solid var(--border-color);
 
-  &:first-child { padding-top: 0; }
-  &:last-child { border-bottom: none; padding-bottom: 0; }
+  &:first-child {
+    padding-top: 0;
+  }
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
 
   & .dict-entry-top {
     display: flex;
@@ -504,7 +551,9 @@ body {
     color: var(--ink-primary);
     cursor: pointer;
 
-    &:hover { color: var(--accent-seal); }
+    &:hover {
+      color: var(--accent-seal);
+    }
   }
 
   & ol {
@@ -574,7 +623,9 @@ body {
   text-align: center;
   color: var(--ink-secondary);
 
-  & p { margin: 0; }
+  & p {
+    margin: 0;
+  }
 }
 
 .inline-status {
@@ -594,8 +645,56 @@ body {
   color: var(--ink-secondary);
 }
 
-.tone-1 { color: var(--tone-1); }
-.tone-2 { color: var(--tone-2); }
-.tone-3 { color: var(--tone-3); }
-.tone-4 { color: var(--tone-4); }
-.tone-5 { color: var(--tone-5); }
+.tone-1 {
+  color: var(--tone-1);
+}
+.tone-2 {
+  color: var(--tone-2);
+}
+.tone-3 {
+  color: var(--tone-3);
+}
+.tone-4 {
+  color: var(--tone-4);
+}
+.tone-5 {
+  color: var(--tone-5);
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.theme-switcher {
+  display: inline-flex;
+  padding: 0.2rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+
+  & .theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem 0.5rem;
+    color: var(--ink-muted);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ink-primary);
+    }
+  }
+}
+
+:root[data-theme="light"] .theme-btn[data-theme-option="light"],
+:root[data-theme="dark"] .theme-btn[data-theme-option="dark"],
+:root:not([data-theme]) .theme-btn[data-theme-option="system"] {
+  background: var(--accent-seal-soft);
+  color: var(--accent-seal);
+}

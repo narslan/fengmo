@@ -1,14 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+    <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="Fengmo" suffix=" · Phoenix Framework" phx-no-format>{assigns[:page_title]}</.live_title>
+    <script>
+      (() => {
+        const applyTheme = (theme) => {
+          if (theme === "light" || theme === "dark") {
+            document.documentElement.dataset.theme = theme;
+          } else {
+            delete document.documentElement.dataset.theme;
+          }
+        };
+
+        applyTheme(localStorage.getItem("fengmo:theme"));
+
+        window.addEventListener("storage", (e) => {
+          if (e.key === "fengmo:theme") applyTheme(e.newValue);
+        });
+
+        window.addEventListener("phx:set-theme", (e) => {
+          const next = e.detail && e.detail.theme;
+          if (next === "light" || next === "dark") {
+            localStorage.setItem("fengmo:theme", next);
+          } else {
+            localStorage.removeItem("fengmo:theme");
+          }
+          applyTheme(next);
+        });
+      })();
+    </script>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
+
   <body>
     {@inner_content}
   </body>
