@@ -1,5 +1,5 @@
 /* ==========================================================================
-   1. Design Tokens (Xuan Paper & Ink Palette)
+   1. Design Tokens
    ========================================================================== */
 :root {
   --bg-paper: #faf8f5;
@@ -64,6 +64,13 @@
   }
 }
 
+@media (max-width: 900px) {
+  .studio-topbar,
+  .topbar-actions,
+  .studio-tabs {
+    flex-wrap: wrap;
+  }
+}
 /* ==========================================================================
    2. Minimal Reset & Base Typography
    ========================================================================== */
@@ -114,7 +121,8 @@ body {
    4. App Shell, Studio Header, Tabs & History Bar
    ========================================================================== */
 .app-shell {
-  max-width: 1120px;
+  width: 100%;
+  max-width: min(1440px, 94vw);
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
 }
@@ -128,10 +136,9 @@ body {
 
 .studio-topbar {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
 
   & .brand {
     margin: 0;
@@ -139,12 +146,13 @@ body {
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--accent-seal);
+    white-space: nowrap;
   }
 }
 
 .studio-tabs {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 
   & .tab-link {
@@ -159,7 +167,7 @@ body {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-
+    white-space: nowrap;
     &:hover {
       background: var(--bg-subtle);
       color: var(--ink-primary);
@@ -663,13 +671,14 @@ body {
 
 .topbar-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
+  margin-left: auto;
 }
-
 .theme-switcher {
   display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
   padding: 0.2rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -697,4 +706,36 @@ body {
 :root:not([data-theme]) .theme-btn[data-theme-option="system"] {
   background: var(--accent-seal-soft);
   color: var(--accent-seal);
+}
+
+.headword-btn.is-traditional {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+
+  &:hover {
+    color: var(--accent-seal);
+  }
+}
+
+.trad-bracket {
+  color: var(--ink-muted);
+  font-size: 1.1rem;
+}
+
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.char-stroke-link {
+  font-family: var(--font-cjk);
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent-seal);
+    color: var(--accent-seal);
+  }
 }

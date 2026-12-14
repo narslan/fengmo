@@ -87,16 +87,28 @@ defmodule FengmoWeb.StudioComponents do
 
   attr :history, :list, required: true
   attr :active, :string, required: true
+  attr :single_char_only, :boolean, default: false
 
   def search_history_bar(assigns) do
+    visible_history =
+      if assigns.single_char_only do
+        Enum.filter(assigns.history, fn item ->
+          String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
+        end)
+      else
+        assigns.history
+      end
+
+    assigns = assign(assigns, :visible_history, visible_history)
+
     ~H"""
-    <%= if length(@history) > 1 do %>
+    <%= if length(@visible_history) > 1 do %>
       <div class="history-bar">
         <div class="history-items">
           <span class="history-label">
             <.icon name="hero-clock" class="icon-xs" /> History:
           </span>
-          <%= for h <- @history do %>
+          <%= for h <- @visible_history do %>
             <button
               type="button"
               phx-click="select-glyph"
@@ -180,6 +192,15 @@ defmodule FengmoWeb.StudioComponents do
     else
       socket
     end
+  end
+
+  defp tab_path("/character", query) when is_binary(query) do
+    first_han =
+      query
+      |> String.graphemes()
+      |> Enum.find("", &Regex.match?(~r/\p{Han}/u, &1))
+
+    if first_han == "", do: "/character", else: "/character?#{URI.encode_query(q: first_han)}"
   end
 
   defp tab_path(base, query) when is_binary(query) do

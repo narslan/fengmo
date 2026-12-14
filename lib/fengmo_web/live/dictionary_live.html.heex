@@ -37,36 +37,53 @@
             <div>
               <%= for entry <- @entries do %>
                 <article class="dict-entry">
-                  <div class="dict-entry-top">
+                                 <div class="dict-entry-top">
                     <div class="headword-group">
                       <button
                         type="button"
                         phx-click="select-glyph"
                         phx-value-glyph={entry.simplified}
                         class="headword-btn"
+                        title="Search simplified headword"
                       >
                         {entry.simplified}
                       </button>
 
                       <%= if entry.traditional != entry.simplified do %>
-                        <span class="trad-variant">[{entry.traditional}]</span>
+                        <span class="trad-bracket">[</span>
+                        <button
+                          type="button"
+                          phx-click="select-glyph"
+                          phx-value-glyph={entry.traditional}
+                          class="headword-btn is-traditional"
+                          title="Search traditional headword"
+                        >
+                          {entry.traditional}
+                        </button>
+                        <span class="trad-bracket">]</span>
                       <% end %>
 
                       <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
                       <span class="hint-text">[{entry.pinyin}]</span>
                     </div>
 
-                    <%= if String.length(entry.simplified) == 1 do %>
-                      <.link
-                        navigate={~p"/character?#{[q: entry.simplified]}"}
-                        class="badge"
-                        title="Strokes & radicals"
-                      >
-                        <.icon name="hero-pencil-square" class="icon-xs" />
-                        <span>Strokes</span>
-                      </.link>
-                    <% end %>
+                    <div class="entry-actions">
+                      <%= for char <-
+                            (String.graphemes(entry.simplified) ++ String.graphemes(entry.traditional))
+                            |> Enum.filter(&Regex.match?(~r/\p{Han}/u, &1))
+                            |> Enum.uniq() do %>
+                        <.link
+                          navigate={~p"/character?#{[q: char]}"}
+                          class="badge char-stroke-link"
+                          title={"Inspect strokes & ancient scripts for #{char}"}
+                        >
+                          <.icon name="hero-pencil-square" class="icon-xs" />
+                          <span>{char}</span>
+                        </.link>
+                      <% end %>
+                    </div>
                   </div>
+
 
                   <ol>
                     <%= for def_item <- entry.definitions do %>

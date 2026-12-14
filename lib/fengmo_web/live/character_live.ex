@@ -56,16 +56,16 @@ defmodule FengmoWeb.CharacterLive do
         {:noreply, socket}
 
       query ->
-        query = String.trim(query)
+        glyph = extract_single_han(query)
 
-        if query != "" and query != socket.assigns.code do
+        if glyph != "" and glyph != socket.assigns.code do
           socket =
             socket
-            |> assign(:code, query)
-            |> assign(:form, to_form(%{"code" => query}, as: :character_search_form))
-            |> StudioComponents.record_history(query)
-            |> load_character_data(query)
-            |> request_render(query)
+            |> assign(:code, glyph)
+            |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
+            |> StudioComponents.record_history(glyph)
+            |> load_character_data(glyph)
+            |> request_render(glyph)
 
           {:noreply, socket}
         else
@@ -76,24 +76,24 @@ defmodule FengmoWeb.CharacterLive do
 
   @impl true
   def handle_event("code-change", %{"character_search_form" => %{"code" => code}}, socket) do
-    query = String.trim(code)
+    glyph = extract_single_han(code)
 
     socket =
       socket
-      |> assign(:form, to_form(%{"code" => code}, as: :character_search_form))
-      |> assign(:code, query)
-      |> load_character_data(query)
+      |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
 
-    socket =
-      if query != "" do
+    if glyph != "" and glyph != socket.assigns.code do
+      socket =
         socket
-        |> StudioComponents.record_history(query)
-        |> request_render(query)
-      else
-        socket
-      end
+        |> assign(:code, glyph)
+        |> StudioComponents.record_history(glyph)
+        |> load_character_data(glyph)
+        |> request_render(glyph)
 
-    {:noreply, socket}
+      {:noreply, socket}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
@@ -118,8 +118,8 @@ defmodule FengmoWeb.CharacterLive do
   end
 
   @impl true
-  def handle_event("select-glyph", %{"glyph" => glyph}, socket) do
-    glyph = String.trim(glyph)
+  def handle_event("select-glyph", %{"glyph" => raw_glyph}, socket) do
+    glyph = extract_single_han(raw_glyph)
 
     if glyph != "" do
       socket =
@@ -348,5 +348,11 @@ defmodule FengmoWeb.CharacterLive do
 
   defp normalize_render_result(other) do
     {nil, "Unexpected render result: #{inspect(other)}"}
+  end
+
+  defp extract_single_han(input) when is_binary(input) do
+    input
+    |> String.graphemes()
+    |> Enum.find("", &Regex.match?(~r/\p{Han}/u, &1))
   end
 end

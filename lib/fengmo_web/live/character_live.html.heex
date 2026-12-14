@@ -5,7 +5,11 @@
       query={@code}
       subtitle="fèngmò • Characters (Strokes, Radicals & Root)"
     >
-      <StudioComponents.search_history_bar history={@history} active={@code} />
+      <StudioComponents.search_history_bar
+        history={@history}
+        active={@code}
+        single_char_only={true}
+      />
 
       <StudioComponents.search_form
         form={@form}
