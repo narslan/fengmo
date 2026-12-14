@@ -16,12 +16,12 @@ defmodule Fengmo.BlendendText do
   @seal_family "Culture Xiaozhuan"
   @type modern_script :: :han | :latin
   @type ancient_script :: :oracle | :bronze | :seal
-
   @type font_pair :: %{han: Blendend.Text.font(), latin: Blendend.Text.font()}
+  @type ancient_entry :: %{font: Blendend.Text.font(), face: Blendend.Text.Face.t()}
   @type fonts_ancient :: %{
-          oracle: Blendend.Text.font(),
-          bronze: Blendend.Text.font(),
-          seal: Blendend.Text.font()
+          oracle: ancient_entry(),
+          bronze: ancient_entry(),
+          seal: ancient_entry()
         }
 
   @doc """
@@ -46,7 +46,7 @@ defmodule Fengmo.BlendendText do
   end
 
   @doc """
-  Builds  `Blendend.Text.Font` handles (`%{oracle:... seal: ..., bronze: ...}`) at `size`.
+  Builds `Blendend.Text.Font` and `Face` handles (`%{oracle: ..., bronze: ..., seal: ...}`) at `size`.
   """
   @spec fonts_ancient(number()) :: fonts_ancient()
   def fonts_ancient(size) do
@@ -55,10 +55,26 @@ defmodule Fengmo.BlendendText do
     {:ok, %{path: seal_path}} = BlendendFont.fetch("Chine", @seal_family)
 
     %{
-      oracle: load_cached_font(oracle_path, size),
-      bronze: load_cached_font(bronze_path, size),
-      seal: load_cached_font(seal_path, size)
+      oracle: load_cached_font_entry(oracle_path, size),
+      bronze: load_cached_font_entry(bronze_path, size),
+      seal: load_cached_font_entry(seal_path, size)
     }
+  end
+
+  @doc """
+  Loads and caches a `Blendend.Text.Face` in `:persistent_term`.
+  """
+  @spec load_cached_face(String.t()) :: Blendend.Text.Face.t()
+  def load_cached_face(path) do
+    case :persistent_term.get({__MODULE__, :font_face, path}, nil) do
+      nil ->
+        loaded = Blendend.Text.Face.load!(path)
+        :persistent_term.put({__MODULE__, :font_face, path}, loaded)
+        loaded
+
+      cached ->
+        cached
+    end
   end
 
   @doc """
@@ -66,18 +82,13 @@ defmodule Fengmo.BlendendText do
   """
   @spec load_cached_font(String.t(), number()) :: Blendend.Text.font()
   def load_cached_font(path, size) do
-    face =
-      case :persistent_term.get({__MODULE__, :font_face, path}, nil) do
-        nil ->
-          loaded = Blendend.Text.Face.load!(path)
-          :persistent_term.put({__MODULE__, :font_face, path}, loaded)
-          loaded
-
-        cached ->
-          cached
-      end
-
+    face = load_cached_face(path)
     Blendend.Text.Font.create!(face, size)
+  end
+
+  defp load_cached_font_entry(path, size) do
+    face = load_cached_face(path)
+    %{face: face, font: Blendend.Text.Font.create!(face, size)}
   end
 
   @doc """

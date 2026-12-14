@@ -159,6 +159,7 @@ defmodule FengmoWeb.CharacterLive do
 
     socket
     |> assign(:char_info, char_info)
+    |> assign(:stroke_steps, [])
     |> assign(:decomposition_components, components)
     |> assign(:decomposition_tokens, tokens)
     |> assign(:component_icons, %{})
@@ -266,7 +267,8 @@ defmodule FengmoWeb.CharacterLive do
 
         ancient_scripts =
           try do
-            Renderer.render_ancient_script(code, theme: theme)
+            candidates = Dictionary.glyph_candidates(code)
+            Renderer.render_ancient_script(candidates, theme: theme)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}

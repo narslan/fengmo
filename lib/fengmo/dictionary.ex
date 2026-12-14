@@ -489,4 +489,31 @@ defmodule Fengmo.Dictionary do
   rescue
     _ -> []
   end
+
+  @doc """
+  Returns deduplicated candidate glyphs starting with `glyph`, followed by any
+  Traditional variants found in `dictionary_entries` ordered by frequency.
+  Simplified character (like "凤" or "钟") returns a deduplicated candidate list
+  like ["凤", "鳳"] or ["钟", "鍾", "鐘"] ordered by frequency.
+  """
+  @spec glyph_candidates(String.t()) :: [String.t()]
+  def glyph_candidates(glyph) when is_binary(glyph) do
+    trimmed = String.trim(glyph)
+
+    if trimmed == "" do
+      []
+    else
+      trad_variants =
+        from(e in DictionaryEntry,
+          where: e.simplified == ^trimmed and e.traditional != ^trimmed,
+          order_by: [asc_nulls_last: e.frequency],
+          select: e.traditional
+        )
+        |> Repo.all()
+
+      Enum.uniq([trimmed | trad_variants])
+    end
+  rescue
+    _ -> [String.trim(glyph)]
+  end
 end

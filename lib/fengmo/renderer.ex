@@ -470,70 +470,109 @@ defmodule Fengmo.Renderer do
 
   @doc """
   Renders Oracle Bone (甲骨文), Bronze (金文), and Seal (小篆) forms side by side.
+  Accepts a single glyph string or a prioritized list of candidate glyphs (e.g.,
+  `[simplified, traditional]`), falling back cleanly to `"—"` when unsupported.
   """
-  @spec render_ancient_script(String.t(), keyword()) ::
+  @spec render_ancient_script(String.t() | [String.t()], keyword()) ::
           {:ok, String.t()} | {:error, String.t()}
-  def render_ancient_script(glyph, opts \\ []) when is_binary(glyph) do
-    palette = theme_palette(Keyword.get(opts, :theme, :light))
+  def render_ancient_script(glyph_or_candidates, opts \\ [])
 
-    cell_size = Keyword.get(opts, :cell_size, 170)
-    label_band = 34
-    width = cell_size * 3
-    height = cell_size + label_band
+  def render_ancient_script(glyph, opts) when is_binary(glyph) do
+    render_ancient_script([glyph], opts)
+  end
 
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
-    muted_color = opts |> Keyword.get(:muted_color, palette.muted) |> resolve_color()
-    divider_color = opts |> Keyword.get(:divider_color, palette.divider) |> resolve_color()
+  def render_ancient_script(candidates, opts) when is_list(candidates) do
+    candidates =
+      candidates
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
 
-    scripts = [
-      {:oracle, "甲骨文 · Oracle"},
-      {:bronze, "金文 · Bronze"},
-      {:seal, "小篆 · Seal"}
-    ]
+    if candidates == [] do
+      {:error, "No glyph provided"}
+    else
+      palette = theme_palette(Keyword.get(opts, :theme, :light))
 
-    try do
-      ancient_fonts = BlendendText.fonts_ancient(round(cell_size * 0.56))
-      label_fonts = BlendendText.font_pair(14, latin_style: "Regular")
+      cell_size = Keyword.get(opts, :cell_size, 170)
+      label_band = 34
+      width = cell_size * 3
+      height = cell_size + label_band
 
-      result =
-        draw width, height do
-          clear(fill: bg_color)
+      bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+      ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
+      muted_color = opts |> Keyword.get(:muted_color, palette.muted) |> resolve_color()
+      divider_color = opts |> Keyword.get(:divider_color, palette.divider) |> resolve_color()
 
-          Enum.each(Enum.with_index(scripts), fn {{key, label}, idx} ->
-            left = idx * cell_size
-            cx = left + cell_size / 2.0
+      scripts = [
+        {:oracle, "甲骨文 · Oracle"},
+        {:bronze, "金文 · Bronze"},
+        {:seal, "小篆 · Seal"}
+      ]
 
-            if idx > 0 do
-              line(left, 14, left, height - 14, stroke: divider_color, stroke_width: 1)
-            end
+      try do
+        ancient_fonts = BlendendText.fonts_ancient(round(cell_size * 0.56))
+        label_fonts = BlendendText.font_pair(14, latin_style: "Regular")
+        fallback_fonts = BlendendText.font_pair(round(cell_size * 0.32), latin_style: "Regular")
 
-            font = Map.fetch!(ancient_fonts, key)
+        result =
+          draw width, height do
+            clear(fill: bg_color)
 
-            glyph_w =
-              case Blendend.Text.metrics(font, glyph) do
-                {:ok, %{"advance_x" => adv}} when adv > 0 -> adv
-                _ -> cell_size * 0.56
+            Enum.each(Enum.with_index(scripts), fn {{key, label}, idx} ->
+              left = idx * cell_size
+              cx = left + cell_size / 2.0
+
+              if idx > 0 do
+                line(left, 14, left, height - 14, stroke: divider_color, stroke_width: 1)
               end
 
-            glyph_x = cx - glyph_w / 2.0
-            glyph_y = round(cell_size * 0.72)
-            text(font, glyph_x, glyph_y, glyph, fill: ink_color)
+              %{font: font, face: face} = Map.fetch!(ancient_fonts, key)
 
-            label_w = BlendendText.measure_width(label_fonts, label)
-            label_y = cell_size + 20
+              case Enum.find(candidates, &Blendend.Text.Face.has_glyph?(face, &1)) do
+                nil ->
+                  dash = "—"
+                  dash_w = BlendendText.measure_width(fallback_fonts, dash)
+                  dash_y = round(cell_size * 0.64)
 
-            BlendendText.draw_text(label_fonts, cx - label_w / 2.0, label_y, label,
-              fill: muted_color
-            )
-          end)
-        end
+                  BlendendText.draw_text(
+                    fallback_fonts,
+                    cx - dash_w / 2.0,
+                    dash_y,
+                    dash,
+                    fill: muted_color
+                  )
 
-      handle_draw_result(result)
-    rescue
-      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-    catch
-      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+                matched_glyph ->
+                  glyph_w =
+                    case Blendend.Text.metrics(font, matched_glyph) do
+                      {:ok, %{"advance_x" => adv}} when adv > 0 -> adv
+                      _ -> cell_size * 0.56
+                    end
+
+                  glyph_x = cx - glyph_w / 2.0
+                  glyph_y = round(cell_size * 0.72)
+                  text(font, glyph_x, glyph_y, matched_glyph, fill: ink_color)
+              end
+
+              label_w = BlendendText.measure_width(label_fonts, label)
+              label_y = cell_size + 20
+
+              BlendendText.draw_text(
+                label_fonts,
+                cx - label_w / 2.0,
+                label_y,
+                label,
+                fill: muted_color
+              )
+            end)
+          end
+
+        handle_draw_result(result)
+      rescue
+        e -> {:error, format_failure(:error, e, __STACKTRACE__)}
+      catch
+        kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+      end
     end
   end
 

@@ -54,7 +54,7 @@ defmodule Fengmo.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:blendend, "~> 0.3.7"},
+      {:blendend, "~> 0.3.8"},
       {:blendend_font, github: "narslan/blendend_font"}
     ]
   end

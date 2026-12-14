@@ -1,17 +1,12 @@
 # fèngmò (凤墨)
 
-fèngmò (凤墨 / 鳳墨) is a zero-latency Mandarin dictionary 
-built with Elixir, Phoenix, and blendend (Blend2D).  
-The web-based dictionaries are rich in data.  
-But network round-trips add friction to simple lookups
-and looping stroke-order animations make it difficult 
-to study complex characters at your own pace.
+fèngmò (凤墨 / 鳳墨) is a zero-latency Mandarin dictionary
+built with Elixir, Phoenix, and blendend (Blend2D). The web-based dictionaries are rich in data. But network round-trips add friction to simple lookups and looping stroke-order animations make it difficult to study complex characters at your own pace.
 
-Fèngmò solves both problems by pairing a local SQLite database 
-with 2D vector rendering:
-Each stroke is displayed on its own individual card so 
-we can examine how every stroke is formed in isolation 
-and in relation to the whole character. 
+Fèngmò solves both problems by pairing a local SQLite database
+with 2D vector rendering: Each stroke is displayed on its own individual card so
+we can examine how every stroke is formed in isolation
+and in relation to the whole character.
 
 ### Quick Start
 
@@ -46,6 +41,6 @@ Any redistributed or adapted database tables derived from CC-CEDICT must remain 
 • Stroke vector graphics (graphics.txt / SVGs),  
 derived from Arphic PL KaitiM GB and Arphic PL UKai, are licensed under the Arphic Public License (APL).  
 • Character metadata (dictionary.txt), derived from Unihan and CJKlib, is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).  
-• Attribution: Created by Shaunak Kishore using font data released by Arphic Technology Co., Ltd.
-• Chine-Culture fonts and Maple Mono fonts under priv/fonts is licensed under the SIL Open Font License 1.1
+• Attribution: Created by Shaunak Kishore using font data released by Arphic Technology Co., Ltd.  
+• Chine-Culture fonts and Maple Mono fonts under priv/fonts is licensed under the SIL Open Font License 1.1  
 • FandolKai-Regular.otf is licensed under the GPL with the GPL font exceptions

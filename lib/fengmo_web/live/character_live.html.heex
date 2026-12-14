@@ -73,12 +73,12 @@
             <div class="alert-error">{@error}</div>
           <% end %>
 
-          <!-- Ancient Scripts Strip -->
+          <!-- Ancient Scripts Strip (Oracle Bone, Bronze, Seal) -->
           <div class="ancient-strip">
             <%= if @ancient_scripts do %>
               <img
                 src={"data:image/png;base64," <> @ancient_scripts}
-                alt={"Ancient script forms for #{@char_info.glyph}"}
+                alt={"Ancient script forms for #{@code}"}
               />
             <% else %>
               <span class="hint-text">No ancient script glyphs rendered</span>
@@ -89,7 +89,7 @@
 
       <!-- Right Column: Strokes (笔顺) & Radicals / Decomposition Components -->
       <div class="panel-stack">
-        <!-- Consecutive Strokes (笔顺) Card -->
+        <!-- 1. Consecutive Strokes (笔顺) Card -->
         <%= if @stroke_steps != [] || match?(%{strokes: [_ | _]}, @char_info) do %>
           <section class="card">
             <div class="card-header">
@@ -98,9 +98,11 @@
                 <span>Strokes (笔顺)</span>
               </h2>
               <span class="badge">
-                {if @stroke_steps != [],
-                  do: length(@stroke_steps),
-                  else: length(@char_info.strokes)} Strokes
+                {case {@stroke_steps, @char_info} do
+                  {[_ | _] = steps, _} -> length(steps)
+                  {_, %{strokes: strokes}} when is_list(strokes) -> length(strokes)
+                  _ -> 0
+                end} Strokes
               </span>
             </div>
 
