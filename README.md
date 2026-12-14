@@ -1,16 +1,37 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner_dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/banner_light.png" />
+    <img alt="Fèngmò (凤墨) Banner" src="docs/images/banner_light.png" width="100%" />
+  </picture>
+</div>
+
 # fèngmò (凤墨)
 
 fèngmò (凤墨 / 鳳墨) is a zero-latency Mandarin dictionary
-built with Elixir, Phoenix, and blendend (Blend2D). The web-based dictionaries are rich in data. But network round-trips add friction to simple lookups and looping stroke-order animations make it difficult to study complex characters at your own pace.
+built with Elixir, Phoenix, and blendend (Blend2D). 
 
-Fèngmò solves both problems by pairing a local SQLite database
-with 2D vector rendering: Each stroke is displayed on its own individual card so
-we can examine how every stroke is formed in isolation
+While web-based dictionaries are rich in data, looping stroke-order animations make it difficult to study complex characters at your own pace.
+
+Fèngmò (凤墨) displays each stroke on its own individual card so
+we can examine how every stroke formed in isolation
 and in relation to the whole character.
 
+Network round-trips add friction to simple lookups too. 
+Fèngmò (凤墨) installs locally, and it is very fast.  
+
+## Preview
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview_dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/preview_light.png" />
+    <img alt="Fèngmò Character Studio Preview" src="docs/images/preview_light.png" width="100%" />
+  </picture>
+</div>
 ### Quick Start
 
-####Prerequisites
+#### Prerequisites
 
 • Elixir (~> 1.18)
 
