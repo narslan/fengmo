@@ -469,24 +469,64 @@ defmodule Fengmo.Renderer do
   end
 
   @doc """
-  Renders ancient scripts of a character with an appropriate font.
+  Renders Oracle Bone (甲骨文), Bronze (金文), and Seal (小篆) forms side by side.
   """
   @spec render_ancient_script(String.t(), keyword()) ::
           {:ok, String.t()} | {:error, String.t()}
   def render_ancient_script(glyph, opts \\ []) when is_binary(glyph) do
     palette = theme_palette(Keyword.get(opts, :theme, :light))
-    size = Keyword.get(opts, :size, 256)
+
+    cell_size = Keyword.get(opts, :cell_size, 170)
+    label_band = 34
+    width = cell_size * 3
+    height = cell_size + label_band
+
     bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
     ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
+    muted_color = opts |> Keyword.get(:muted_color, palette.muted) |> resolve_color()
+    divider_color = opts |> Keyword.get(:divider_color, palette.divider) |> resolve_color()
+
+    scripts = [
+      {:oracle, "甲骨文 · Oracle"},
+      {:bronze, "金文 · Bronze"},
+      {:seal, "小篆 · Seal"}
+    ]
 
     try do
-      fonts = BlendendText.fonts_ancient(round(size * 0.6))
+      ancient_fonts = BlendendText.fonts_ancient(round(cell_size * 0.56))
+      label_fonts = BlendendText.font_pair(14, latin_style: "Regular")
 
       result =
-        draw size, size do
+        draw width, height do
           clear(fill: bg_color)
-          oracle_font = Map.fetch!(fonts, :oracle)
-          text(oracle_font, 80, 180, glyph, fill: ink_color)
+
+          Enum.each(Enum.with_index(scripts), fn {{key, label}, idx} ->
+            left = idx * cell_size
+            cx = left + cell_size / 2.0
+
+            if idx > 0 do
+              line(left, 14, left, height - 14, stroke: divider_color, stroke_width: 1)
+            end
+
+            font = Map.fetch!(ancient_fonts, key)
+
+            glyph_w =
+              case Blendend.Text.metrics(font, glyph) do
+                {:ok, %{"advance_x" => adv}} when adv > 0 -> adv
+                _ -> cell_size * 0.56
+              end
+
+            glyph_x = cx - glyph_w / 2.0
+            glyph_y = round(cell_size * 0.72)
+            text(font, glyph_x, glyph_y, glyph, fill: ink_color)
+
+            label_w = BlendendText.measure_width(label_fonts, label)
+            label_y = cell_size + 20
+
+            BlendendText.draw_text(label_fonts, cx - label_w / 2.0, label_y, label,
+              fill: muted_color
+            )
+          end)
         end
 
       handle_draw_result(result)
