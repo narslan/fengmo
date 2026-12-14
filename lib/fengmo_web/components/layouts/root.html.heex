@@ -1,21 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
+  <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="Fengmo" suffix=" · Phoenix Framework" phx-no-format>{assigns[:page_title]}</.live_title>
     <script>
       (() => {
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        window.getEffectiveTheme = () => {
+          const saved = localStorage.getItem("fengmo:theme");
+          if (saved === "light" || saved === "dark") return saved;
+          return media.matches ? "dark" : "light";
+        };
+
         const applyTheme = (theme) => {
           if (theme === "light" || theme === "dark") {
             document.documentElement.dataset.theme = theme;
           } else {
             delete document.documentElement.dataset.theme;
           }
+          window.dispatchEvent(
+            new CustomEvent("fengmo:theme-changed", {
+              detail: { theme: window.getEffectiveTheme() }
+            })
+          );
         };
 
         applyTheme(localStorage.getItem("fengmo:theme"));
+
+        media.addEventListener("change", () => {
+          if (!localStorage.getItem("fengmo:theme")) applyTheme("system");
+        });
 
         window.addEventListener("storage", (e) => {
           if (e.key === "fengmo:theme") applyTheme(e.newValue);
@@ -36,7 +53,6 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-
   <body>
     {@inner_content}
   </body>

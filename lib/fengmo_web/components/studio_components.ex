@@ -1,7 +1,7 @@
 defmodule FengmoWeb.StudioComponents do
   @moduledoc """
-  Shared header, tab navigation, search form, and history bar components
-  across Characters and Dictionary entries.
+  Shared header, tab navigation, theme switcher, search form, and history bar
+  components across Characters and Dictionary entries.
   """
   use FengmoWeb, :html
 

@@ -7,41 +7,11 @@ defmodule FengmoWeb.CharacterLive do
   alias FengmoWeb.StudioComponents
 
   @component_palette [
-    %{
-      ink_rgb: {5, 150, 105},
-      text_class: "text-emerald-700 dark:text-emerald-400",
-      badge_class:
-        "border-emerald-200 bg-emerald-50/70 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300",
-      card_hover_class: "hover:border-emerald-400 dark:hover:border-emerald-600"
-    },
-    %{
-      ink_rgb: {215, 38, 56},
-      text_class: "text-rose-600 dark:text-rose-400",
-      badge_class:
-        "border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300",
-      card_hover_class: "hover:border-rose-400 dark:hover:border-rose-600"
-    },
-    %{
-      ink_rgb: {79, 70, 229},
-      text_class: "text-indigo-600 dark:text-indigo-400",
-      badge_class:
-        "border-indigo-200 bg-indigo-50/70 text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300",
-      card_hover_class: "hover:border-indigo-400 dark:hover:border-indigo-600"
-    },
-    %{
-      ink_rgb: {217, 119, 6},
-      text_class: "text-amber-600 dark:text-amber-400",
-      badge_class:
-        "border-amber-200 bg-amber-50/70 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300",
-      card_hover_class: "hover:border-amber-400 dark:hover:border-amber-600"
-    },
-    %{
-      ink_rgb: {124, 58, 237},
-      text_class: "text-violet-600 dark:text-violet-400",
-      badge_class:
-        "border-violet-200 bg-violet-50/70 text-violet-700 dark:border-violet-800/70 dark:bg-violet-950/50 dark:text-violet-300",
-      card_hover_class: "hover:border-violet-400 dark:hover:border-violet-600"
-    }
+    %{ink_rgb: {5, 150, 105}},
+    %{ink_rgb: {215, 38, 56}},
+    %{ink_rgb: {79, 70, 229}},
+    %{ink_rgb: {217, 119, 6}},
+    %{ink_rgb: {124, 58, 237}}
   ]
 
   @impl true
@@ -66,6 +36,7 @@ defmodule FengmoWeb.CharacterLive do
       |> assign(:rendering?, false)
       |> assign(:render_ref, nil)
       |> assign(:pending_render_code, nil)
+      |> assign(:theme, :light)
       |> load_character_data(initial_glyph)
 
     socket =
@@ -123,6 +94,27 @@ defmodule FengmoWeb.CharacterLive do
       end
 
     {:noreply, socket}
+  end
+
+  @impl true
+  def handle_event("theme-changed", %{"theme" => theme_str}, socket) do
+    theme = if theme_str == "dark", do: :dark, else: :light
+
+    cond do
+      socket.assigns.theme == theme ->
+        {:noreply, socket}
+
+      socket.assigns.code == "" ->
+        {:noreply, assign(socket, :theme, theme)}
+
+      true ->
+        socket =
+          socket
+          |> assign(:theme, theme)
+          |> request_render(socket.assigns.code)
+
+        {:noreply, socket}
+    end
   end
 
   @impl true
@@ -212,6 +204,7 @@ defmodule FengmoWeb.CharacterLive do
     ref = make_ref()
     char_info = socket.assigns.char_info
     components = socket.assigns.decomposition_components
+    theme = socket.assigns.theme
 
     {:ok, _pid} =
       Task.start(fn ->
@@ -239,7 +232,7 @@ defmodule FengmoWeb.CharacterLive do
 
         result =
           try do
-            Renderer.render(code, strokes: strokes)
+            Renderer.render(code, strokes: strokes, theme: theme)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
@@ -247,7 +240,7 @@ defmodule FengmoWeb.CharacterLive do
 
         stroke_steps =
           if strokes != [] do
-            case Renderer.render_consecutive_strokes(strokes) do
+            case Renderer.render_consecutive_strokes(strokes, theme: theme) do
               {:ok, steps} -> steps
               _ -> []
             end
@@ -261,6 +254,7 @@ defmodule FengmoWeb.CharacterLive do
               case Renderer.render_component_icon(comp.glyph, comp.strokes,
                      size: 96,
                      padding: 8,
+                     theme: theme,
                      ink_color: comp.ink_rgb
                    ) do
                 {:ok, b64} -> b64
@@ -272,7 +266,7 @@ defmodule FengmoWeb.CharacterLive do
 
         ancient_scripts =
           try do
-            Renderer.render_ancient_script(code)
+            Renderer.render_ancient_script(code, theme: theme)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}

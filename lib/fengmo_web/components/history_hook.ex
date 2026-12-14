@@ -6,11 +6,26 @@ defmodule FengmoWeb.HistoryHook do
   def on_mount(:default, _params, _session, socket) do
     socket =
       socket
-      |> assign(:history_restored?, false)
-      |> attach_hook(:history_events, :handle_event, &handle_history_event/3)
+      |> assign_new(:history_restored?, fn -> false end)
+      |> assign_new(:theme, fn -> :light end)
+      |> attach_hook(:history, :handle_event, &handle_history_event/3)
+      |> attach_hook(:theme_sync, :handle_event, &handle_theme_event/3)
 
     {:cont, socket}
   end
+
+  defp handle_theme_event("theme-changed", %{"theme" => theme_str}, socket) do
+    theme = if theme_str == "dark", do: :dark, else: :light
+
+    if socket.view == FengmoWeb.CharacterLive do
+      # Let CharacterLive's own handle_event("theme-changed", ...) re-trigger rendering
+      {:cont, socket}
+    else
+      {:halt, assign(socket, :theme, theme)}
+    end
+  end
+
+  defp handle_theme_event(_event, _params, socket), do: {:cont, socket}
 
   defp handle_history_event("restore-history", %{"history" => saved}, socket)
        when is_list(saved) do

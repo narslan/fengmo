@@ -5,17 +5,42 @@ defmodule Fengmo.Renderer do
 
   @moduledoc """
   Evaluates Blendend.Draw code and returns base64-encoded PNG output.
-  Provides character rendering via typography and vector stroke path construction.
+  Provides character rendering via typography and vector stroke path construction,
+  with built-in `:light` (Xuan paper) and `:dark` (Ink stone) theme palettes.
   """
+  defp theme_palette(:dark) do
+    %{
+      bg: {38, 35, 32},
+      grid: {63, 58, 53},
+      border: {87, 80, 73},
+      divider: {56, 51, 46},
+      ink: {245, 243, 239},
+      muted: {168, 162, 158},
+      active: {239, 68, 68}
+    }
+  end
+
+  defp theme_palette(_light) do
+    %{
+      bg: {250, 248, 245},
+      grid: {235, 220, 210},
+      border: {210, 180, 170},
+      divider: {236, 226, 216},
+      ink: {45, 55, 72},
+      muted: {100, 116, 139},
+      active: {215, 38, 56}
+    }
+  end
 
   @doc """
   Renders text or character strokes onto a 700×700 Tianzige (田字格) canvas.
 
-  Accepts optional `strokes: [svg_path, ...]` via `opts`. When rendering a single glyph
-  with non-empty SVG strokes, draws directly from those vector paths; otherwise falls
-  back to typography using the cached system/bundle font.
+  Options:
+    * `:strokes` - list of SVG path strings (`[svg_path, ...]`)
+    * `:theme` - `:light` (default) or `:dark`
+    * `:size` - canvas size in px (default `700`)
+    * `:padding` - inner margin in px (default `28`)
   """
-  @spec render(String.t(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def render(code, opts \\ []) when is_binary(code) do
     trimmed = String.trim(code)
     strokes = Keyword.get(opts, :strokes, [])
@@ -28,14 +53,20 @@ defmodule Fengmo.Renderer do
 
       render_strokes(strokes, stroke_opts)
     else
-      render_text(trimmed)
+      render_text(trimmed, opts)
     end
   end
 
-  defp render_text(trimmed) do
+  defp render_text(trimmed, opts) do
     size = 700
     padding = 28
     len = String.length(trimmed)
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
+
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
 
     {font_size, x, y} =
       cond do
@@ -45,8 +76,6 @@ defmodule Fengmo.Renderer do
         true -> {110, 110, 390}
       end
 
-    grid_color = rgb(235, 220, 210)
-    border_color = rgb(210, 180, 170)
     {bw, cw, dw} = grid_stroke_widths(size)
 
     try do
@@ -61,9 +90,9 @@ defmodule Fengmo.Renderer do
 
       result =
         draw size, size do
-          clear(fill: rgb(250, 248, 245))
+          clear(fill: bg_color)
           draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
-          BlendendText.draw_text(fonts, draw_x, y, trimmed)
+          BlendendText.draw_text(fonts, draw_x, y, trimmed, fill: ink_color)
         end
 
       handle_draw_result(result)
@@ -77,12 +106,6 @@ defmodule Fengmo.Renderer do
   @doc """
   Renders a multi-syllabic Chinese phrase horizontally with tone-marked pinyin
   centered above each character, allowing adjustable character size and color.
-
-  Options:
-    * `:char_size` - Han character font size in px (`44..140`, default `88`)
-    * `:color` - `:ink`, `:cinnabar`, `:jade`, `:cobalt`, `:amber`, `:tone`, `{r, g, b}`, or `"#RRGGBB"`
-    * `:show_pinyin` - boolean indicating whether to draw pinyin above each character (default `true`)
-    * `:bg_color` - background color (default `{250, 248, 245}`)
   """
   @spec render_phrase([map() | String.t()], keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def render_phrase(syllables, opts \\ [])
@@ -99,14 +122,19 @@ defmodule Fengmo.Renderer do
           %{glyph: g, pinyin: "", tone: nil}
       end)
 
+    theme = Keyword.get(opts, :theme, :light)
+    palette = theme_palette(theme)
+
     char_size = opts |> Keyword.get(:char_size, 88) |> max(44) |> min(140)
     show_pinyin = Keyword.get(opts, :show_pinyin, true)
-    color_opt = Keyword.get(opts, :color, :ink)
+    color_opt = Keyword.get(opts, :color, palette.ink)
 
-    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, {224, 212, 200}) |> resolve_color()
-    divider_color = opts |> Keyword.get(:divider_color, {236, 226, 216}) |> resolve_color()
-    muted_pinyin_color = resolve_color({100, 116, 139})
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
+    divider_color = opts |> Keyword.get(:divider_color, palette.grid) |> resolve_color()
+
+    muted_pinyin_default = if theme == :dark, do: {168, 162, 158}, else: {100, 116, 139}
+    muted_pinyin_color = resolve_color(muted_pinyin_default)
 
     pinyin_size = max(round(char_size * 0.28), 16)
     max_per_row = 6
@@ -162,7 +190,6 @@ defmodule Fengmo.Renderer do
 
             {char_col, py_col} = phrase_syllable_colors(color_opt, syl.tone, muted_pinyin_color)
 
-            # Subtle character guide box & baseline under pinyin
             if show_pinyin and syl.pinyin != "" do
               py_w = BlendendText.measure_width(pinyin_fonts, syl.pinyin)
               py_y = cell_top + pinyin_size + 2
@@ -288,13 +315,14 @@ defmodule Fengmo.Renderer do
   def render_consecutive_strokes([], _opts), do: {:ok, []}
 
   def render_consecutive_strokes(strokes, opts) when is_list(strokes) do
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 140)
     padding = Keyword.get(opts, :padding, 12)
-    grid_color = Keyword.get(opts, :grid_color, rgb(238, 226, 218))
-    border_color = Keyword.get(opts, :border_color, rgb(218, 204, 196))
-    bg_color = Keyword.get(opts, :bg_color, rgb(250, 248, 245))
-    ink_color = Keyword.get(opts, :ink_color, rgb(45, 55, 72))
-    active_color = Keyword.get(opts, :active_color, rgb(215, 38, 56))
+    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
+    active_color = opts |> Keyword.get(:active_color, palette.active) |> resolve_color()
 
     total = length(strokes)
 
@@ -314,7 +342,7 @@ defmodule Fengmo.Renderer do
                 fill_path(p, fill: ink_color)
               end)
 
-              # Render current active stroke in cinnabar red
+              # Render current active stroke in seal red
               curr_path = Enum.at(paths, step - 1)
               fill_path(curr_path, fill: active_color)
             end
@@ -345,12 +373,13 @@ defmodule Fengmo.Renderer do
   def render_strokes([], _opts), do: {:error, "No strokes provided"}
 
   def render_strokes(strokes, opts) when is_list(strokes) do
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 700)
     padding = Keyword.get(opts, :padding, 28)
-    grid_color = opts |> Keyword.get(:grid_color, {235, 220, 210}) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, {210, 180, 170}) |> resolve_color()
-    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
 
     {bw, cw, dw} = grid_stroke_widths(size)
 
@@ -397,12 +426,13 @@ defmodule Fengmo.Renderer do
   @spec render_component_icon(String.t(), [String.t()], keyword()) ::
           {:ok, String.t()} | {:error, String.t()}
   def render_component_icon(glyph, strokes, opts \\ []) when is_binary(glyph) do
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 96)
     padding = Keyword.get(opts, :padding, 8)
-    grid_color = opts |> Keyword.get(:grid_color, {238, 226, 218}) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, {218, 204, 196}) |> resolve_color()
-    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
+    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
 
     if is_list(strokes) and strokes != [] do
       render_strokes(strokes,
@@ -439,15 +469,15 @@ defmodule Fengmo.Renderer do
   end
 
   @doc """
-  Renders a ancient scripts of a character with an appropriate font.
+  Renders ancient scripts of a character with an appropriate font.
   """
   @spec render_ancient_script(String.t(), keyword()) ::
           {:ok, String.t()} | {:error, String.t()}
   def render_ancient_script(glyph, opts \\ []) when is_binary(glyph) do
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 256)
-    # padding = Keyword.get(opts, :padding, 8)
-    bg_color = opts |> Keyword.get(:bg_color, {250, 248, 245}) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, {45, 55, 72}) |> resolve_color()
+    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
+    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
 
     try do
       fonts = BlendendText.fonts_ancient(round(size * 0.6))
@@ -457,11 +487,6 @@ defmodule Fengmo.Renderer do
           clear(fill: bg_color)
           oracle_font = Map.fetch!(fonts, :oracle)
           text(oracle_font, 80, 180, glyph, fill: ink_color)
-          # draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
-
-          # BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
-          # fill: ink_color
-          # )
         end
 
       handle_draw_result(result)
