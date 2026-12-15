@@ -20,10 +20,7 @@ config :fengmo, FengmoWeb.Endpoint,
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
-  secret_key_base: "ZM4L7YmxlRNUl7FHy4yf9YBC20FKH8w6eBFPfdMDydZ57FP2dVlrmBqqVbvEImBw",
-  watchers: [
-    esbuild: {Esbuild, :install_and_run, [:fengmo, ~w(--sourcemap=inline --watch)]}
-  ]
+  secret_key_base: "ZM4L7YmxlRNUl7FHy4yf9YBC20FKH8w6eBFPfdMDydZ57FP2dVlrmBqqVbvEImBw"
 
 # ## SSL Support
 #
