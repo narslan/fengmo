@@ -9,7 +9,7 @@
 # fèngmò (凤墨)
 
 fèngmò (凤墨 / 鳳墨) is a zero-latency Mandarin dictionary
-built with Elixir, Phoenix, and blendend (Blend2D). 
+built with Elixir, Phoenix, and [blendend](https://github.com/narslan/blendend) (Blend2D).
 
 While web-based dictionaries are rich in data, looping stroke-order animations make it difficult to study complex characters at your own pace.
 
@@ -17,8 +17,8 @@ Fèngmò (凤墨) displays each stroke on its own individual card so
 we can examine how every stroke formed in isolation
 and in relation to the whole character.
 
-Network round-trips add friction to simple lookups too. 
-Fèngmò (凤墨) installs locally, and it is very fast.  
+Network round-trips add friction to simple lookups too.
+Fèngmò (凤墨) installs locally, and it is very fast.
 
 ## Preview
 
@@ -46,6 +46,11 @@ mix setup
 mix phx.server
 #Open http://localhost:4000 in your browser
 ```
+
+Related Projects
+
+• [MandarinPitchPhx](https://github.com/narslan/mandarin_pitch_phx) — A companion Phoenix application for Mandarin learners that  
+extracts vocal pitch contours from microphone input or .mp3 recordings (via aubio NIFs) and renders real-time tone contour visualizations with blendend. While Fèngmò focuses on character structure, MandarinPitchPhx helps practice Mandarin tone pronunciation.
 
 Data Sources & Licenses
 
