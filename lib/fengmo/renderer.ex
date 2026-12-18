@@ -90,98 +90,6 @@ defmodule Fengmo.Renderer do
   end
 
   @doc """
-  Renders a multi-syllabic Chinese phrase horizontally with tone-marked pinyin
-  centered above each character, allowing adjustable character size and color.
-  """
-  @spec render_phrase([map() | String.t()], keyword()) :: {:ok, String.t()} | {:error, String.t()}
-  def render_phrase(syllables, opts \\ [])
-
-  def render_phrase([], _opts), do: {:error, "No phrase syllables provided"}
-
-  def render_phrase(syllables, opts) when is_list(syllables) do
-    normalized = Enum.map(syllables, &normalize_syllable/1)
-    theme = Keyword.get(opts, :theme, :light)
-    palette = theme_palette(theme)
-    colors = opts |> Keyword.put_new(:divider_color, palette.grid) |> resolve_colors()
-
-    char_size = opts |> Keyword.get(:char_size, 88) |> max(44) |> min(140)
-    show_pinyin = Keyword.get(opts, :show_pinyin, true)
-    color_opt = Keyword.get(opts, :color, palette.ink)
-    muted_pinyin_color = resolve_color(if(theme == :dark, do: {168, 162, 158}, else: {100, 116, 139}))
-
-    pinyin_size = max(round(char_size * 0.28), 16)
-    max_per_row = 6
-    count = length(normalized)
-    cols = min(count, max_per_row)
-    rows = div(count + max_per_row - 1, max_per_row)
-
-    safe_draw(fn ->
-      char_fonts = BlendendText.font_pair(char_size, latin_style: "Regular")
-      pinyin_fonts = BlendendText.font_pair(pinyin_size, latin_style: "Regular")
-
-      max_pinyin_w =
-        if show_pinyin do
-          normalized
-          |> Enum.map(&BlendendText.measure_width(pinyin_fonts, &1.pinyin))
-          |> Enum.max(fn -> 0.0 end)
-        else
-          0.0
-        end
-
-      cell_w = max(round(char_size * 1.38), ceil(max_pinyin_w) + 24)
-      pinyin_band_h = if show_pinyin, do: round(pinyin_size * 1.65), else: 0
-      char_band_h = round(char_size * 1.24)
-      cell_h = pinyin_band_h + char_band_h
-      pad_x = 36
-      pad_y = 26
-      row_gap = 12
-
-      width = max(round(cols * cell_w + pad_x * 2), 420)
-      height = max(round(rows * cell_h + max(rows - 1, 0) * row_gap + pad_y * 2), 180)
-
-      draw width, height do
-        clear(fill: colors.bg)
-        rect(2, 2, width - 4, height - 4, stroke: colors.border, stroke_width: 2, fill: nil)
-
-        Enum.each(Enum.with_index(normalized), fn {syl, idx} ->
-          col = rem(idx, cols)
-          row = div(idx, cols)
-
-          cell_left = pad_x + col * cell_w
-          cell_top = pad_y + row * (cell_h + row_gap)
-          cx = cell_left + cell_w / 2.0
-
-          {char_col, py_col} = phrase_syllable_colors(color_opt, syl.tone, muted_pinyin_color)
-
-          if show_pinyin and syl.pinyin != "" do
-            py_w = BlendendText.measure_width(pinyin_fonts, syl.pinyin)
-            py_y = cell_top + pinyin_size + 2
-            guide_y = cell_top + pinyin_band_h - 4
-
-            BlendendText.draw_text(pinyin_fonts, cx - py_w / 2.0, py_y, syl.pinyin, fill: py_col)
-
-            line(cell_left + 10, guide_y, cell_left + cell_w - 10, guide_y,
-              stroke: colors.divider,
-              stroke_width: 1
-            )
-          end
-
-          han_w = BlendendText.measure_width(char_fonts, syl.glyph)
-          han_y = cell_top + pinyin_band_h + round(char_size * 0.94)
-          BlendendText.draw_text(char_fonts, cx - han_w / 2.0, han_y, syl.glyph, fill: char_col)
-        end)
-      end
-      |> handle_draw_result()
-    end)
-  end
-
-  defp normalize_syllable(%{glyph: g} = s),
-    do: %{glyph: g, pinyin: Map.get(s, :pinyin) || "", tone: Map.get(s, :tone)}
-
-  defp normalize_syllable(g) when is_binary(g),
-    do: %{glyph: g, pinyin: "", tone: nil}
-
-  @doc """
   Builds a `Blendend.Path` struct from a MakeMeHanzi SVG stroke string.
   Scales coordinates and applies Y-axis flipping from font baseline (900.0 - y).
   """
@@ -324,20 +232,6 @@ defmodule Fengmo.Renderer do
     end)
   end
 
-  defp phrase_syllable_colors(color_opt, _tone, muted_pinyin_color) do
-    {resolve_phrase_color(color_opt), muted_pinyin_color}
-  end
-
-  defp resolve_phrase_color("#" <> hex) when byte_size(hex) == 6 do
-    case {Integer.parse(String.slice(hex, 0, 2), 16), Integer.parse(String.slice(hex, 2, 2), 16),
-          Integer.parse(String.slice(hex, 4, 2), 16)} do
-      {{r, ""}, {g, ""}, {b, ""}} -> rgb(r, g, b)
-      _ -> rgb(45, 55, 72)
-    end
-  end
-
-  defp resolve_phrase_color(other), do: resolve_color(other)
-
   @doc """
   Renders a compact Blend2D Tianzige icon for a decomposition component or radical.
   Prefers SVG stroke paths from the database `strokes` column; falls back to glyph typography
@@ -366,7 +260,10 @@ defmodule Fengmo.Renderer do
         draw size, size do
           clear(fill: colors.bg)
           draw_tianzige_grid(size, padding, colors)
-          BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph, fill: colors.ink)
+
+          BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
+            fill: colors.ink
+          )
         end
         |> handle_draw_result()
       end)
