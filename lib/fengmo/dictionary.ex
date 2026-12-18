@@ -20,13 +20,11 @@ defmodule Fengmo.Dictionary do
   def search_entries(query, limit) when is_binary(query) and limit > 0 do
     q = String.trim(query)
 
-    if Regex.match?(~r/\p{Han}/u, q) do
-      search_chinese(q, limit)
-    else
-      search_latin(q, limit)
+    cond do
+      q == "" -> []
+      Regex.match?(~r/\p{Han}/u, q) -> search_chinese(q, limit)
+      true -> search_latin(q, limit)
     end
-  rescue
-    _ -> []
   end
 
   defp search_chinese(q, limit) do
@@ -181,8 +179,6 @@ defmodule Fengmo.Dictionary do
   @spec get_character(String.t()) :: Character.t() | nil
   def get_character(glyph) when is_binary(glyph) do
     Repo.get_by(Character, glyph: glyph)
-  rescue
-    _ -> nil
   end
 
   @doc """
@@ -277,17 +273,6 @@ defmodule Fengmo.Dictionary do
         is_radical?: glyph in radicals
       }
     end)
-  rescue
-    _ ->
-      Enum.map(glyphs, fn glyph ->
-        %{
-          glyph: glyph,
-          pinyin: nil,
-          definition: nil,
-          strokes: [],
-          is_radical?: glyph in radicals
-        }
-      end)
   end
 
   defp load_fallback_entries([]), do: %{}
@@ -371,8 +356,6 @@ defmodule Fengmo.Dictionary do
       limit: 1
     )
     |> Repo.one()
-  rescue
-    _ -> nil
   end
 
   defp extract_aligned_pinyin_tokens(nil, _count), do: {[], []}
@@ -442,8 +425,6 @@ defmodule Fengmo.Dictionary do
       )
 
     Repo.all(query)
-  rescue
-    _ -> []
   end
 
   @doc """
@@ -486,8 +467,6 @@ defmodule Fengmo.Dictionary do
       )
 
     Repo.all(query)
-  rescue
-    _ -> []
   end
 
   @doc """
@@ -513,7 +492,5 @@ defmodule Fengmo.Dictionary do
 
       Enum.uniq([trimmed | trad_variants])
     end
-  rescue
-    _ -> [String.trim(glyph)]
   end
 end
