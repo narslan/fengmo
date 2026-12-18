@@ -5,7 +5,7 @@ defmodule FengmoWeb.StudioComponents do
   """
   use FengmoWeb, :html
 
-  attr :active_tab, :atom, required: true, values: [:character, :dictionary]
+  attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches]
   attr :query, :string, default: nil
   attr :title, :string, default: "fèngmò (凤墨 / 鳳墨)"
   attr :subtitle, :string, default: "fèngmò • Chinese Character Interface"
@@ -37,6 +37,14 @@ defmodule FengmoWeb.StudioComponents do
             >
               <.icon name="hero-book-open" class="icon-sm" />
               <span>Dictionary (词典 • Definitions)</span>
+            </.link>
+            <.link
+              navigate={tab_path("/swatches", @query)}
+              class="tab-link"
+              aria-current={@active_tab == :swatches && "page"}
+            >
+              <.icon name="hero-book-open" class="icon-sm" />
+              <span>Swatches </span>
             </.link>
           </nav>
 
@@ -99,7 +107,7 @@ defmodule FengmoWeb.StudioComponents do
         assigns.history
       end
 
-    assigns = assign(assigns, :visible_history, visible_history)
+    assigns = assign(assigns, :visible_history, "")
 
     ~H"""
     <%= if length(@visible_history) > 1 do %>
@@ -109,6 +117,48 @@ defmodule FengmoWeb.StudioComponents do
             <.icon name="hero-clock" class="icon-xs" /> History:
           </span>
           <%= for h <- @visible_history do %>
+            <button
+              type="button"
+              phx-click="select-glyph"
+              phx-value-glyph={h}
+              class="history-pill"
+              aria-pressed={h == @active}
+            >
+              {h}
+            </button>
+          <% end %>
+        </div>
+
+        <button
+          type="button"
+          phx-click="clear-history"
+          class="btn-ghost"
+          title="Clear navigation history"
+        >
+          <.icon name="hero-trash" class="icon-xs" />
+          <span>Clear</span>
+        </button>
+      </div>
+    <% end %>
+    """
+  end
+
+  attr :swatches_history, :list, required: true
+  attr :active, :string, required: true
+
+  def swatches_history(assigns) do
+    swatches_history = assigns.swatches_history
+
+    assigns = assign(assigns, :swatches_history, swatches_history)
+
+    ~H"""
+    <%= if length(@swatches_history) > 1 do %>
+      <div class="swatches_history">
+        <div class="history-items">
+          <span class="history-label">
+            <.icon name="hero-clock" class="icon-xs" /> History:
+          </span>
+          <%= for h <- @swatches_history do %>
             <button
               type="button"
               phx-click="select-glyph"

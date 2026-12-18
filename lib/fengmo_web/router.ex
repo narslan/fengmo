@@ -19,6 +19,7 @@ defmodule FengmoWeb.Router do
 
     get "/", PageController, :home
     live "/character", CharacterLive, :index
+    live "/swatches", SwatchesLive, :index
     live "/dictionary", DictionaryLive, :index
   end
 
