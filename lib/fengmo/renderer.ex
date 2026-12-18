@@ -8,6 +8,7 @@ defmodule Fengmo.Renderer do
   Provides character rendering via typography and vector stroke path construction,
   with built-in `:light` (Xuan paper) and `:dark` (Ink stone) theme palettes.
   """
+
   defp theme_palette(:dark) do
     %{
       bg: {38, 35, 32},
@@ -61,46 +62,31 @@ defmodule Fengmo.Renderer do
     size = 700
     padding = 28
     len = String.length(trimmed)
-    palette = theme_palette(Keyword.get(opts, :theme, :light))
+    colors = resolve_colors(opts)
+    {font_size, x, y} = text_layout(len)
 
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
-
-    {font_size, x, y} =
-      cond do
-        len <= 1 -> {400, 150, 520}
-        len == 2 -> {230, 120, 440}
-        len == 3 -> {160, 110, 410}
-        true -> {110, 110, 390}
-      end
-
-    {bw, cw, dw} = grid_stroke_widths(size)
-
-    try do
+    safe_draw(fn ->
       fonts = BlendendText.font_pair(font_size, latin_style: "Regular")
+      draw_x = calculate_draw_x(len, x, padding, size, fonts, trimmed)
 
-      draw_x =
-        if len == 1 do
-          x
-        else
-          max(padding + 12.0, (size - BlendendText.measure_width(fonts, trimmed)) / 2.0)
-        end
+      draw size, size do
+        clear(fill: colors.bg)
+        draw_tianzige_grid(size, padding, colors)
+        BlendendText.draw_text(fonts, draw_x, y, trimmed, fill: colors.ink)
+      end
+      |> handle_draw_result()
+    end)
+  end
 
-      result =
-        draw size, size do
-          clear(fill: bg_color)
-          draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
-          BlendendText.draw_text(fonts, draw_x, y, trimmed, fill: ink_color)
-        end
+  defp text_layout(len) when len <= 1, do: {400, 150, 520}
+  defp text_layout(2), do: {230, 120, 440}
+  defp text_layout(3), do: {160, 110, 410}
+  defp text_layout(_), do: {110, 110, 390}
 
-      handle_draw_result(result)
-    rescue
-      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-    catch
-      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-    end
+  defp calculate_draw_x(1, x, _padding, _size, _fonts, _trimmed), do: x
+
+  defp calculate_draw_x(_len, _x, padding, size, fonts, trimmed) do
+    max(padding + 12.0, (size - BlendendText.measure_width(fonts, trimmed)) / 2.0)
   end
 
   @doc """
@@ -113,28 +99,15 @@ defmodule Fengmo.Renderer do
   def render_phrase([], _opts), do: {:error, "No phrase syllables provided"}
 
   def render_phrase(syllables, opts) when is_list(syllables) do
-    normalized =
-      Enum.map(syllables, fn
-        %{glyph: g} = s ->
-          %{glyph: g, pinyin: Map.get(s, :pinyin) || "", tone: Map.get(s, :tone)}
-
-        g when is_binary(g) ->
-          %{glyph: g, pinyin: "", tone: nil}
-      end)
-
+    normalized = Enum.map(syllables, &normalize_syllable/1)
     theme = Keyword.get(opts, :theme, :light)
     palette = theme_palette(theme)
+    colors = opts |> Keyword.put_new(:divider_color, palette.grid) |> resolve_colors()
 
     char_size = opts |> Keyword.get(:char_size, 88) |> max(44) |> min(140)
     show_pinyin = Keyword.get(opts, :show_pinyin, true)
     color_opt = Keyword.get(opts, :color, palette.ink)
-
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
-    divider_color = opts |> Keyword.get(:divider_color, palette.grid) |> resolve_color()
-
-    muted_pinyin_default = if theme == :dark, do: {168, 162, 158}, else: {100, 116, 139}
-    muted_pinyin_color = resolve_color(muted_pinyin_default)
+    muted_pinyin_color = resolve_color(if(theme == :dark, do: {168, 162, 158}, else: {100, 116, 139}))
 
     pinyin_size = max(round(char_size * 0.28), 16)
     max_per_row = 6
@@ -142,14 +115,14 @@ defmodule Fengmo.Renderer do
     cols = min(count, max_per_row)
     rows = div(count + max_per_row - 1, max_per_row)
 
-    try do
+    safe_draw(fn ->
       char_fonts = BlendendText.font_pair(char_size, latin_style: "Regular")
       pinyin_fonts = BlendendText.font_pair(pinyin_size, latin_style: "Regular")
 
       max_pinyin_w =
         if show_pinyin do
           normalized
-          |> Enum.map(fn s -> BlendendText.measure_width(pinyin_fonts, s.pinyin) end)
+          |> Enum.map(&BlendendText.measure_width(pinyin_fonts, &1.pinyin))
           |> Enum.max(fn -> 0.0 end)
         else
           0.0
@@ -166,70 +139,47 @@ defmodule Fengmo.Renderer do
       width = max(round(cols * cell_w + pad_x * 2), 420)
       height = max(round(rows * cell_h + max(rows - 1, 0) * row_gap + pad_y * 2), 180)
 
-      result =
-        draw width, height do
-          clear(fill: bg_color)
+      draw width, height do
+        clear(fill: colors.bg)
+        rect(2, 2, width - 4, height - 4, stroke: colors.border, stroke_width: 2, fill: nil)
 
-          rect(
-            2,
-            2,
-            width - 4,
-            height - 4,
-            stroke: border_color,
-            stroke_width: 2,
-            fill: nil
-          )
+        Enum.each(Enum.with_index(normalized), fn {syl, idx} ->
+          col = rem(idx, cols)
+          row = div(idx, cols)
 
-          Enum.each(Enum.with_index(normalized), fn {syl, idx} ->
-            col = rem(idx, cols)
-            row = div(idx, cols)
+          cell_left = pad_x + col * cell_w
+          cell_top = pad_y + row * (cell_h + row_gap)
+          cx = cell_left + cell_w / 2.0
 
-            cell_left = pad_x + col * cell_w
-            cell_top = pad_y + row * (cell_h + row_gap)
-            cx = cell_left + cell_w / 2.0
+          {char_col, py_col} = phrase_syllable_colors(color_opt, syl.tone, muted_pinyin_color)
 
-            {char_col, py_col} = phrase_syllable_colors(color_opt, syl.tone, muted_pinyin_color)
+          if show_pinyin and syl.pinyin != "" do
+            py_w = BlendendText.measure_width(pinyin_fonts, syl.pinyin)
+            py_y = cell_top + pinyin_size + 2
+            guide_y = cell_top + pinyin_band_h - 4
 
-            if show_pinyin and syl.pinyin != "" do
-              py_w = BlendendText.measure_width(pinyin_fonts, syl.pinyin)
-              py_y = cell_top + pinyin_size + 2
+            BlendendText.draw_text(pinyin_fonts, cx - py_w / 2.0, py_y, syl.pinyin, fill: py_col)
 
-              BlendendText.draw_text(
-                pinyin_fonts,
-                cx - py_w / 2.0,
-                py_y,
-                syl.pinyin,
-                fill: py_col
-              )
-
-              guide_y = cell_top + pinyin_band_h - 4
-
-              line(cell_left + 10, guide_y, cell_left + cell_w - 10, guide_y,
-                stroke: divider_color,
-                stroke_width: 1
-              )
-            end
-
-            han_w = BlendendText.measure_width(char_fonts, syl.glyph)
-            han_y = cell_top + pinyin_band_h + round(char_size * 0.94)
-
-            BlendendText.draw_text(
-              char_fonts,
-              cx - han_w / 2.0,
-              han_y,
-              syl.glyph,
-              fill: char_col
+            line(cell_left + 10, guide_y, cell_left + cell_w - 10, guide_y,
+              stroke: colors.divider,
+              stroke_width: 1
             )
-          end)
-        end
+          end
 
-      handle_draw_result(result)
-    rescue
-      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-    catch
-      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-    end
+          han_w = BlendendText.measure_width(char_fonts, syl.glyph)
+          han_y = cell_top + pinyin_band_h + round(char_size * 0.94)
+          BlendendText.draw_text(char_fonts, cx - han_w / 2.0, han_y, syl.glyph, fill: char_col)
+        end)
+      end
+      |> handle_draw_result()
+    end)
   end
+
+  defp normalize_syllable(%{glyph: g} = s),
+    do: %{glyph: g, pinyin: Map.get(s, :pinyin) || "", tone: Map.get(s, :tone)}
+
+  defp normalize_syllable(g) when is_binary(g),
+    do: %{glyph: g, pinyin: "", tone: nil}
 
   @doc """
   Builds a `Blendend.Path` struct from a MakeMeHanzi SVG stroke string.
@@ -243,9 +193,9 @@ defmodule Fengmo.Renderer do
     tx = fn x -> padding + x * scale end
     ty = fn y -> padding + (900.0 - y) * scale end
 
-    tokens = String.split(stroke, ~r/[,\s]+/, trim: true)
-    path = Path.new!()
-    parse_stroke_tokens(tokens, path, tx, ty)
+    stroke
+    |> String.split(~r/[,\s]+/, trim: true)
+    |> parse_stroke_tokens(Path.new!(), tx, ty)
   end
 
   defp parse_stroke_tokens([], path, _tx, _ty), do: path
@@ -315,53 +265,38 @@ defmodule Fengmo.Renderer do
   def render_consecutive_strokes([], _opts), do: {:ok, []}
 
   def render_consecutive_strokes(strokes, opts) when is_list(strokes) do
-    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 140)
     padding = Keyword.get(opts, :padding, 12)
-    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
-    active_color = opts |> Keyword.get(:active_color, palette.active) |> resolve_color()
-
+    colors = resolve_colors(opts)
     total = length(strokes)
 
-    try do
+    safe_draw(fn ->
       paths = Enum.map(strokes, &build_stroke_path(&1, size, padding))
 
-      steps =
-        Enum.map(1..total, fn step ->
-          result =
-            draw size, size do
-              clear(fill: bg_color)
+      1..total
+      |> Enum.reduce_while({:ok, []}, fn step, {:ok, acc} ->
+        result =
+          draw size, size do
+            clear(fill: colors.bg)
+            draw_tianzige_grid(size, padding, colors)
 
-              draw_tianzige_grid(size, padding, border_color, grid_color, 1.5, 1, 0.5)
-
-              # Render completed strokes up to step - 1 in ink color
-              Enum.each(Enum.take(paths, step - 1), fn p ->
-                fill_path(p, fill: ink_color)
-              end)
-
-              # Render current active stroke in seal red
-              curr_path = Enum.at(paths, step - 1)
-              fill_path(curr_path, fill: active_color)
-            end
-
-          case result do
-            {:ok, base64} ->
-              %{step: step, total: total, image_base64: base64}
-
-            {:error, reason} ->
-              raise "Step #{step} render failed: #{inspect(reason)}"
+            Enum.each(Enum.take(paths, step - 1), &fill_path(&1, fill: colors.ink))
+            fill_path(Enum.at(paths, step - 1), fill: colors.active)
           end
-        end)
 
-      {:ok, steps}
-    rescue
-      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-    catch
-      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-    end
+        case result do
+          {:ok, base64} ->
+            {:cont, {:ok, [%{step: step, total: total, image_base64: base64} | acc]}}
+
+          {:error, reason} ->
+            {:halt, {:error, "Step #{step} render failed: #{format_reason(reason)}"}}
+        end
+      end)
+      |> case do
+        {:ok, steps} -> {:ok, Enum.reverse(steps)}
+        error -> error
+      end
+    end)
   end
 
   @doc """
@@ -373,35 +308,20 @@ defmodule Fengmo.Renderer do
   def render_strokes([], _opts), do: {:error, "No strokes provided"}
 
   def render_strokes(strokes, opts) when is_list(strokes) do
-    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 700)
     padding = Keyword.get(opts, :padding, 28)
-    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
+    colors = resolve_colors(opts)
 
-    {bw, cw, dw} = grid_stroke_widths(size)
-
-    try do
+    safe_draw(fn ->
       paths = Enum.map(strokes, &build_stroke_path(&1, size, padding))
 
-      result =
-        draw size, size do
-          clear(fill: bg_color)
-          draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
-
-          Enum.each(paths, fn p ->
-            fill_path(p, fill: ink_color)
-          end)
-        end
-
-      handle_draw_result(result)
-    rescue
-      e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-    catch
-      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-    end
+      draw size, size do
+        clear(fill: colors.bg)
+        draw_tianzige_grid(size, padding, colors)
+        Enum.each(paths, &fill_path(&1, fill: colors.ink))
+      end
+      |> handle_draw_result()
+    end)
   end
 
   defp phrase_syllable_colors(color_opt, _tone, muted_pinyin_color) do
@@ -426,45 +346,30 @@ defmodule Fengmo.Renderer do
   @spec render_component_icon(String.t(), [String.t()], keyword()) ::
           {:ok, String.t()} | {:error, String.t()}
   def render_component_icon(glyph, strokes, opts \\ []) when is_binary(glyph) do
-    palette = theme_palette(Keyword.get(opts, :theme, :light))
     size = Keyword.get(opts, :size, 96)
     padding = Keyword.get(opts, :padding, 8)
-    grid_color = opts |> Keyword.get(:grid_color, palette.grid) |> resolve_color()
-    border_color = opts |> Keyword.get(:border_color, palette.border) |> resolve_color()
-    bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-    ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
+    colors = resolve_colors(opts)
 
     if is_list(strokes) and strokes != [] do
       render_strokes(strokes,
         size: size,
         padding: padding,
-        grid_color: grid_color,
-        border_color: border_color,
-        bg_color: bg_color,
-        ink_color: ink_color
+        grid_color: colors.grid,
+        border_color: colors.border,
+        bg_color: colors.bg,
+        ink_color: colors.ink
       )
     else
-      {bw, cw, dw} = grid_stroke_widths(size)
-
-      try do
+      safe_draw(fn ->
         fonts = BlendendText.font_pair(round(size * 0.6))
 
-        result =
-          draw size, size do
-            clear(fill: bg_color)
-            draw_tianzige_grid(size, padding, border_color, grid_color, bw, cw, dw)
-
-            BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
-              fill: ink_color
-            )
-          end
-
-        handle_draw_result(result)
-      rescue
-        e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-      catch
-        kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-      end
+        draw size, size do
+          clear(fill: colors.bg)
+          draw_tianzige_grid(size, padding, colors)
+          BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph, fill: colors.ink)
+        end
+        |> handle_draw_result()
+      end)
     end
   end
 
@@ -491,17 +396,11 @@ defmodule Fengmo.Renderer do
     if candidates == [] do
       {:error, "No glyph provided"}
     else
-      palette = theme_palette(Keyword.get(opts, :theme, :light))
-
       cell_size = Keyword.get(opts, :cell_size, 170)
       label_band = 34
       width = cell_size * 3
       height = cell_size + label_band
-
-      bg_color = opts |> Keyword.get(:bg_color, palette.bg) |> resolve_color()
-      ink_color = opts |> Keyword.get(:ink_color, palette.ink) |> resolve_color()
-      muted_color = opts |> Keyword.get(:muted_color, palette.muted) |> resolve_color()
-      divider_color = opts |> Keyword.get(:divider_color, palette.divider) |> resolve_color()
+      colors = resolve_colors(opts)
 
       scripts = [
         {:oracle, "甲骨文 · Oracle"},
@@ -509,71 +408,82 @@ defmodule Fengmo.Renderer do
         {:seal, "小篆 · Seal"}
       ]
 
-      try do
+      safe_draw(fn ->
         ancient_fonts = BlendendText.fonts_ancient(round(cell_size * 0.56))
         label_fonts = BlendendText.font_pair(14, latin_style: "Regular")
         fallback_fonts = BlendendText.font_pair(round(cell_size * 0.32), latin_style: "Regular")
 
-        result =
-          draw width, height do
-            clear(fill: bg_color)
+        draw width, height do
+          clear(fill: colors.bg)
 
-            Enum.each(Enum.with_index(scripts), fn {{key, label}, idx} ->
-              left = idx * cell_size
-              cx = left + cell_size / 2.0
+          Enum.each(Enum.with_index(scripts), fn {{key, label}, idx} ->
+            left = idx * cell_size
+            cx = left + cell_size / 2.0
 
-              if idx > 0 do
-                line(left, 14, left, height - 14, stroke: divider_color, stroke_width: 1)
-              end
+            if idx > 0 do
+              line(left, 14, left, height - 14, stroke: colors.divider, stroke_width: 1)
+            end
 
-              %{font: font, face: face} = Map.fetch!(ancient_fonts, key)
+            %{font: font, face: face} = Map.fetch!(ancient_fonts, key)
 
-              case Enum.find(candidates, &Blendend.Text.Face.has_glyph?(face, &1)) do
-                nil ->
-                  dash = "—"
-                  dash_w = BlendendText.measure_width(fallback_fonts, dash)
-                  dash_y = round(cell_size * 0.64)
+            case Enum.find(candidates, &Blendend.Text.Face.has_glyph?(face, &1)) do
+              nil ->
+                dash = "—"
+                dash_w = BlendendText.measure_width(fallback_fonts, dash)
+                dash_y = round(cell_size * 0.64)
 
-                  BlendendText.draw_text(
-                    fallback_fonts,
-                    cx - dash_w / 2.0,
-                    dash_y,
-                    dash,
-                    fill: muted_color
-                  )
+                BlendendText.draw_text(
+                  fallback_fonts,
+                  cx - dash_w / 2.0,
+                  dash_y,
+                  dash,
+                  fill: colors.muted
+                )
 
-                matched_glyph ->
-                  glyph_w =
-                    case Blendend.Text.metrics(font, matched_glyph) do
-                      {:ok, %{"advance_x" => adv}} when adv > 0 -> adv
-                      _ -> cell_size * 0.56
-                    end
+              matched_glyph ->
+                glyph_w =
+                  case Blendend.Text.metrics(font, matched_glyph) do
+                    {:ok, %{"advance_x" => adv}} when adv > 0 -> adv
+                    _ -> cell_size * 0.56
+                  end
 
-                  glyph_x = cx - glyph_w / 2.0
-                  glyph_y = round(cell_size * 0.72)
-                  text(font, glyph_x, glyph_y, matched_glyph, fill: ink_color)
-              end
+                glyph_x = cx - glyph_w / 2.0
+                glyph_y = round(cell_size * 0.72)
+                text(font, glyph_x, glyph_y, matched_glyph, fill: colors.ink)
+            end
 
-              label_w = BlendendText.measure_width(label_fonts, label)
-              label_y = cell_size + 20
+            label_w = BlendendText.measure_width(label_fonts, label)
+            label_y = cell_size + 20
 
-              BlendendText.draw_text(
-                label_fonts,
-                cx - label_w / 2.0,
-                label_y,
-                label,
-                fill: muted_color
-              )
-            end)
-          end
-
-        handle_draw_result(result)
-      rescue
-        e -> {:error, format_failure(:error, e, __STACKTRACE__)}
-      catch
-        kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
-      end
+            BlendendText.draw_text(
+              label_fonts,
+              cx - label_w / 2.0,
+              label_y,
+              label,
+              fill: colors.muted
+            )
+          end)
+        end
+        |> handle_draw_result()
+      end)
     end
+  end
+
+  defp safe_draw(fun) do
+    try do
+      fun.()
+    catch
+      kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
+    end
+  end
+
+  defp resolve_colors(opts) do
+    palette = theme_palette(Keyword.get(opts, :theme, :light))
+
+    Map.new(palette, fn {key, default_rgb} ->
+      color = opts |> Keyword.get(:"#{key}_color", default_rgb) |> resolve_color()
+      {key, color}
+    end)
   end
 
   defp handle_draw_result({:ok, base64}) when is_binary(base64), do: {:ok, base64}
@@ -587,51 +497,36 @@ defmodule Fengmo.Renderer do
   defp resolve_color({r, g, b, a}), do: rgb(r, g, b, a)
   defp resolve_color(color), do: color
 
-  defp draw_tianzige_grid(size, padding, border_color, grid_color, border_w, cross_w, diag_w) do
-    rect(
-      padding,
-      padding,
-      size - 2 * padding,
-      size - 2 * padding,
-      stroke: border_color,
+  defp draw_tianzige_grid(size, padding, colors) do
+    {border_w, cross_w, diag_w} = grid_stroke_widths(size)
+    half = div(size, 2)
+    far = size - padding
+
+    rect(padding, padding, size - 2 * padding, size - 2 * padding,
+      stroke: colors.border,
       stroke_width: border_w,
       fill: nil
     )
 
-    line(div(size, 2), padding, div(size, 2), size - padding,
-      stroke: grid_color,
-      stroke_width: cross_w
-    )
-
-    line(padding, div(size, 2), size - padding, div(size, 2),
-      stroke: grid_color,
-      stroke_width: cross_w
-    )
-
-    line(padding, padding, size - padding, size - padding,
-      stroke: grid_color,
-      stroke_width: diag_w
-    )
-
-    line(size - padding, padding, padding, size - padding,
-      stroke: grid_color,
-      stroke_width: diag_w
-    )
+    line(half, padding, half, far, stroke: colors.grid, stroke_width: cross_w)
+    line(padding, half, far, half, stroke: colors.grid, stroke_width: cross_w)
+    line(padding, padding, far, far, stroke: colors.grid, stroke_width: diag_w)
+    line(far, padding, padding, far, stroke: colors.grid, stroke_width: diag_w)
   end
 
-  defp format_reason(reason) when is_binary(reason) do
-    reason = String.trim(reason)
-    if reason == "", do: "Unknown error", else: reason
-  end
-
+  defp format_reason(reason) when is_binary(reason), do: non_empty_or(reason, "Unknown error")
   defp format_reason(reason), do: inspect(reason)
 
   defp format_failure(kind, reason, stacktrace) do
-    formatted =
-      kind
-      |> Exception.format(reason, stacktrace)
-      |> String.trim()
+    kind
+    |> Exception.format(reason, stacktrace)
+    |> non_empty_or(inspect({kind, reason}))
+  end
 
-    if formatted == "", do: inspect({kind, reason}), else: formatted
+  defp non_empty_or(text, fallback) do
+    case String.trim(text) do
+      "" -> fallback
+      trimmed -> trimmed
+    end
   end
 end
