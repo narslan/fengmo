@@ -7,6 +7,7 @@ defmodule FengmoWeb.HistoryHook do
   import Phoenix.LiveView
 
   @search_history_key "fengmo_search_history"
+  @custom_history_views [FengmoWeb.CharacterLive, FengmoWeb.DictionaryLive]
 
   def on_mount(:default, _params, _session, socket) do
     socket =
@@ -22,7 +23,11 @@ defmodule FengmoWeb.HistoryHook do
 
   defp handle_studio_event("restore-history", %{"key" => @search_history_key, "history" => saved}, socket)
        when is_list(saved) do
-    restore_search_history(socket, saved)
+    if socket.view in @custom_history_views do
+      {:cont, socket}
+    else
+      restore_search_history(socket, saved)
+    end
   end
 
   defp handle_studio_event("restore-history", %{"key" => _other_key}, socket) do
@@ -30,7 +35,13 @@ defmodule FengmoWeb.HistoryHook do
   end
 
   defp handle_studio_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
-    restore_search_history(socket, Enum.reject(saved, &String.contains?(&1, ":")))
+    clean = Enum.reject(saved, &String.contains?(&1, ":"))
+
+    if socket.view in @custom_history_views do
+      {:cont, socket}
+    else
+      restore_search_history(socket, clean)
+    end
   end
 
   defp handle_studio_event("clear-history", _params, socket) do
@@ -43,10 +54,8 @@ defmodule FengmoWeb.HistoryHook do
      |> push_event("sync-history", %{key: @search_history_key, history: kept})}
   end
 
-  # Let the LiveView handle "palette-changed" itself if it defines one (like CharacterLive);
-  # otherwise update :active_palette cleanly here without crashing views like DictionaryLive.
   defp handle_studio_event("palette-changed", %{"palette" => qualified}, socket) do
-    if function_exported?(socket.view, :handle_event, 3) and socket.view == FengmoWeb.CharacterLive do
+    if socket.view == FengmoWeb.CharacterLive do
       {:cont, socket}
     else
       palette = resolve_palette(qualified)
@@ -55,7 +64,7 @@ defmodule FengmoWeb.HistoryHook do
   end
 
   defp handle_studio_event("theme-changed", %{"theme" => theme_str}, socket) do
-    if function_exported?(socket.view, :handle_event, 3) and socket.view == FengmoWeb.CharacterLive do
+    if socket.view == FengmoWeb.CharacterLive do
       {:cont, socket}
     else
       theme = if theme_str == "dark", do: :dark, else: :light

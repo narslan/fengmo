@@ -5,6 +5,9 @@ defmodule FengmoWeb.StudioComponents do
   """
   use FengmoWeb, :html
 
+  @search_history_key "fengmo_search_history"
+  @swatches_history_key "fengmo_swatches_history"
+
   attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches]
   attr :query, :string, default: nil
   attr :history_key, :string, default: nil
@@ -15,10 +18,11 @@ defmodule FengmoWeb.StudioComponents do
   slot :inner_block
 
   def studio_header(assigns) do
-    assigns =
-      assign_new(assigns, :resolved_history_key, fn ->
-        assigns.history_key || default_history_key(assigns.active_tab)
-      end)
+    resolved_history_key =
+      assigns.history_key ||
+        if(assigns.active_tab == :swatches, do: @swatches_history_key, else: @search_history_key)
+
+    assigns = assign(assigns, :resolved_history_key, resolved_history_key)
 
     ~H"""
     <header
@@ -33,7 +37,7 @@ defmodule FengmoWeb.StudioComponents do
         <div class="topbar-actions">
           <nav class="studio-tabs" aria-label="Studio sections">
             <.link
-              navigate={tab_path("/character", @query)}
+              navigate={tab_path("/character", @query, @active_tab)}
               class="tab-link"
               aria-current={@active_tab == :character && "page"}
             >
@@ -42,7 +46,7 @@ defmodule FengmoWeb.StudioComponents do
             </.link>
 
             <.link
-              navigate={tab_path("/dictionary", @query)}
+              navigate={tab_path("/dictionary", @query, @active_tab)}
               class="tab-link"
               aria-current={@active_tab == :dictionary && "page"}
             >
@@ -51,7 +55,7 @@ defmodule FengmoWeb.StudioComponents do
             </.link>
 
             <.link
-              navigate={tab_path("/swatches", @query)}
+              navigate={tab_path("/swatches", @query, @active_tab)}
               class="tab-link"
               aria-current={@active_tab == :swatches && "page"}
             >
@@ -68,9 +72,6 @@ defmodule FengmoWeb.StudioComponents do
     </header>
     """
   end
-
-  defp default_history_key(:swatches), do: "fengmo_swatches_history"
-  defp default_history_key(_), do: "fengmo_search_history"
 
   def theme_switcher(assigns) do
     ~H"""
@@ -113,18 +114,19 @@ defmodule FengmoWeb.StudioComponents do
   attr :single_char_only, :boolean, default: false
 
   def search_history_bar(assigns) do
-    visible_history =
+    base_history =
       assigns.history
-      |> Enum.reject(&swatch_entry?/1)
-      |> then(fn items ->
-        if assigns.single_char_only do
-          Enum.filter(items, fn item ->
-            String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
-          end)
-        else
-          items
-        end
-      end)
+      |> Enum.filter(&is_binary/1)
+      |> Enum.reject(&String.contains?(&1, ":"))
+
+    visible_history =
+      if assigns.single_char_only do
+        Enum.filter(base_history, fn item ->
+          String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
+        end)
+      else
+        base_history
+      end
 
     assigns = assign(assigns, :visible_history, visible_history)
 
@@ -166,7 +168,10 @@ defmodule FengmoWeb.StudioComponents do
   attr :active, :string, default: nil
 
   def swatches_history(assigns) do
-    visible_swatches = Enum.filter(assigns.swatches_history, &swatch_entry?/1)
+    visible_swatches =
+      assigns.swatches_history
+      |> Enum.filter(&(is_binary(&1) and String.contains?(&1, ":")))
+
     assigns = assign(assigns, :visible_swatches, visible_swatches)
 
     ~H"""
@@ -181,7 +186,7 @@ defmodule FengmoWeb.StudioComponents do
               type="button"
               phx-click="select-swatch"
               phx-value-swatch={h}
-              class="swatches-history-pill"
+              class="history-pill"
               aria-pressed={h == @active}
             >
               {h}
@@ -202,9 +207,6 @@ defmodule FengmoWeb.StudioComponents do
     <% end %>
     """
   end
-
-  defp swatch_entry?(item) when is_binary(item), do: String.contains?(item, ":")
-  defp swatch_entry?(_), do: false
 
   attr :form, :any, required: true
   attr :id, :string, required: true
@@ -252,7 +254,7 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   @doc """
-  Updates `:history` in socket assigns and syncs it to browser localStorage (`fengmo_search_history`).
+  Updates `:history` in socket assigns and syncs it to browser localStorage.
   """
   def record_history(socket, term) when is_binary(term) do
     history = push_history(socket.assigns.history, term)
@@ -260,7 +262,7 @@ defmodule FengmoWeb.StudioComponents do
 
     if socket.assigns[:history_restored?] do
       Phoenix.LiveView.push_event(socket, "sync-history", %{
-        key: "fengmo_search_history",
+        key: @search_history_key,
         history: history
       })
     else
@@ -269,7 +271,7 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   @doc """
-  Updates `:swatches_history` in socket assigns and syncs it to browser localStorage (`fengmo_swatches_history`).
+  Updates `:swatches_history` in socket assigns and syncs it to browser localStorage.
   """
   def record_swatches_history(socket, qualified_name) when is_binary(qualified_name) do
     history = push_history(socket.assigns.swatches_history, qualified_name)
@@ -277,7 +279,7 @@ defmodule FengmoWeb.StudioComponents do
 
     if socket.assigns[:history_restored?] do
       Phoenix.LiveView.push_event(socket, "sync-history", %{
-        key: "fengmo_swatches_history",
+        key: @swatches_history_key,
         history: history
       })
     else
@@ -285,19 +287,16 @@ defmodule FengmoWeb.StudioComponents do
     end
   end
 
-  defp tab_path("/character", query) when is_binary(query) do
-    first_han =
-      query
-      |> String.graphemes()
-      |> Enum.find("", &Regex.match?(~r/\p{Han}/u, &1))
+  # Top navigation links always open `/character` and `/dictionary` cleanly without
+  # `?q=` so each tab resumes its own last query from localStorage. Explicit
+  # cross-links inside cards/entries still navigate directly with `?q=...`.
+  defp tab_path("/character", _query, _active_tab), do: "/character"
+  defp tab_path("/dictionary", _query, _active_tab), do: "/dictionary"
 
-    if first_han == "", do: "/character", else: "/character?#{URI.encode_query(q: first_han)}"
-  end
-
-  defp tab_path(base, query) when is_binary(query) do
+  defp tab_path(base, query, _active_tab) when is_binary(query) do
     trimmed = String.trim(query)
     if trimmed == "", do: base, else: "#{base}?#{URI.encode_query(q: trimmed)}"
   end
 
-  defp tab_path(base, _), do: base
+  defp tab_path(base, _query, _active_tab), do: base
 end

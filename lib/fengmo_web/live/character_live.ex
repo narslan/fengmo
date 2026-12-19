@@ -6,6 +6,8 @@ defmodule FengmoWeb.CharacterLive do
   alias Fengmo.Renderer
   alias FengmoWeb.StudioComponents
 
+  @search_history_key "fengmo_search_history"
+
   @fallback_component_inks [
     {5, 150, 105},
     {215, 38, 56},
@@ -21,6 +23,7 @@ defmodule FengmoWeb.CharacterLive do
     socket =
       socket
       |> assign(:code, initial_glyph)
+      |> assign(:has_query_param?, false)
       |> assign(:form, to_form(%{"code" => initial_glyph}, as: :character_search_form))
       |> assign(:history, [initial_glyph])
       |> assign(:submitted?, false)
@@ -54,25 +57,65 @@ defmodule FengmoWeb.CharacterLive do
   def handle_params(params, _uri, socket) do
     case Map.get(params, "q") do
       nil ->
-        {:noreply, socket}
+        {:noreply, assign(socket, :has_query_param?, false)}
 
       query ->
         glyph = extract_single_han(query)
 
-        if glyph != "" and glyph != socket.assigns.code do
+        if glyph != "" do
           socket =
             socket
-            |> assign(:code, glyph)
-            |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
-            |> StudioComponents.record_history(glyph)
-            |> load_character_data(glyph)
-            |> request_render(glyph)
+            |> assign(:has_query_param?, true)
+            |> apply_glyph(glyph, record_history?: socket.assigns.history_restored?)
 
           {:noreply, socket}
         else
-          {:noreply, socket}
+          {:noreply, assign(socket, :has_query_param?, false)}
         end
     end
+  end
+
+  @impl true
+  def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
+    clean_saved =
+      saved
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&extract_single_han/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    # If the user visited /character without ?q=..., resume their last saved character
+    # instead of forcing "一" back onto the top of history.
+    {target_glyph, merged_history} =
+      if not socket.assigns.has_query_param? and clean_saved != [] do
+        [last | _] = clean_saved
+        {last, Enum.take(clean_saved, 12)}
+      else
+        current = socket.assigns.code
+
+        merged =
+          [current | clean_saved]
+          |> Enum.reject(&(&1 == ""))
+          |> Enum.uniq()
+          |> Enum.take(12)
+
+        {current, merged}
+      end
+
+    socket =
+      socket
+      |> assign(:history, merged_history)
+      |> assign(:history_restored?, true)
+      |> push_event("sync-history", %{key: @search_history_key, history: merged_history})
+
+    socket =
+      if target_glyph != "" and target_glyph != socket.assigns.code do
+        apply_glyph(socket, target_glyph, record_history?: false)
+      else
+        socket
+      end
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -84,14 +127,7 @@ defmodule FengmoWeb.CharacterLive do
       |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
 
     if glyph != "" and glyph != socket.assigns.code do
-      socket =
-        socket
-        |> assign(:code, glyph)
-        |> StudioComponents.record_history(glyph)
-        |> load_character_data(glyph)
-        |> request_render(glyph)
-
-      {:noreply, socket}
+      {:noreply, apply_glyph(socket, glyph, record_history?: true)}
     else
       {:noreply, socket}
     end
@@ -155,14 +191,7 @@ defmodule FengmoWeb.CharacterLive do
     glyph = extract_single_han(raw_glyph)
 
     if glyph != "" do
-      socket =
-        socket
-        |> assign(:code, glyph)
-        |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
-        |> StudioComponents.record_history(glyph)
-        |> load_character_data(glyph)
-        |> request_render(glyph)
-
+      socket = apply_glyph(socket, glyph, record_history?: true)
       {:noreply, push_patch(socket, to: ~p"/character?#{[q: glyph]}", replace: false)}
     else
       {:noreply, socket}
@@ -174,6 +203,23 @@ defmodule FengmoWeb.CharacterLive do
     code = socket.assigns.code
     target = if code == "", do: "一", else: code
     {:noreply, request_render(socket, target)}
+  end
+
+  defp apply_glyph(socket, glyph, opts) do
+    record? = Keyword.get(opts, :record_history?, true)
+
+    socket =
+      socket
+      |> assign(:code, glyph)
+      |> assign(:form, to_form(%{"code" => glyph}, as: :character_search_form))
+      |> load_character_data(glyph)
+      |> request_render(glyph)
+
+    if record? do
+      StudioComponents.record_history(socket, glyph)
+    else
+      socket
+    end
   end
 
   defp load_character_data(socket, "") do
@@ -257,6 +303,16 @@ defmodule FengmoWeb.CharacterLive do
     end
   end
 
+  # Picks the primary character ink color from the active palette so the large
+  # Tianzige character matches the palette's main color rather than plain black/white.
+  defp resolve_primary_ink(socket) do
+    case resolve_render_palette(socket) do
+      %BlendendPalette{colors: [first | _]} -> first
+      %BlendendPalette{stroke: stroke} when is_binary(stroke) -> stroke
+      _ -> nil
+    end
+  end
+
   defp request_render(socket, code) when is_binary(code) do
     if socket.assigns.rendering? do
       assign(socket, :pending_render_code, code)
@@ -271,6 +327,14 @@ defmodule FengmoWeb.CharacterLive do
     char_info = socket.assigns.char_info
     components = socket.assigns.decomposition_components
     render_palette = resolve_render_palette(socket)
+    primary_ink = resolve_primary_ink(socket)
+
+    base_render_opts =
+      if primary_ink do
+        [palette: render_palette, ink_color: primary_ink]
+      else
+        [palette: render_palette]
+      end
 
     {:ok, _pid} =
       Task.start(fn ->
@@ -298,7 +362,7 @@ defmodule FengmoWeb.CharacterLive do
 
         result =
           try do
-            Renderer.render(code, strokes: strokes, palette: render_palette)
+            Renderer.render(code, Keyword.put(base_render_opts, :strokes, strokes))
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
@@ -306,7 +370,7 @@ defmodule FengmoWeb.CharacterLive do
 
         stroke_steps =
           if strokes != [] do
-            case Renderer.render_consecutive_strokes(strokes, palette: render_palette) do
+            case Renderer.render_consecutive_strokes(strokes, base_render_opts) do
               {:ok, steps} -> steps
               _ -> []
             end
@@ -333,7 +397,7 @@ defmodule FengmoWeb.CharacterLive do
         ancient_scripts =
           try do
             candidates = Dictionary.glyph_candidates(code)
-            Renderer.render_ancient_script(candidates, palette: render_palette)
+            Renderer.render_ancient_script(candidates, base_render_opts)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
