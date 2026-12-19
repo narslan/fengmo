@@ -165,6 +165,7 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   attr :swatches_history, :list, required: true
+  attr :badges, :map, default: %{}
   attr :active, :string, default: nil
 
   def swatches_history(assigns) do
@@ -186,10 +187,21 @@ defmodule FengmoWeb.StudioComponents do
               type="button"
               phx-click="select-swatch"
               phx-value-swatch={h}
-              class="history-pill"
+              class="history-pill swatch-badge-pill"
               aria-pressed={h == @active}
+              title={h}
             >
-              {h}
+              <%= if b64 = Map.get(@badges, h) do %>
+                <img
+                  src={"data:image/png;base64," <> b64}
+                  alt={h}
+                  width="64"
+                  height="18"
+                  style="display:block;border-radius:4px;"
+                />
+              <% else %>
+                <span>{h}</span>
+              <% end %>
             </button>
           <% end %>
         </div>
@@ -287,9 +299,6 @@ defmodule FengmoWeb.StudioComponents do
     end
   end
 
-  # Top navigation links always open `/character` and `/dictionary` cleanly without
-  # `?q=` so each tab resumes its own last query from localStorage. Explicit
-  # cross-links inside cards/entries still navigate directly with `?q=...`.
   defp tab_path("/character", _query, _active_tab), do: "/character"
   defp tab_path("/dictionary", _query, _active_tab), do: "/dictionary"
 

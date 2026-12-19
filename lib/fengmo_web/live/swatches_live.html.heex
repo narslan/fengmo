@@ -1,115 +1,121 @@
 <Layouts.app flash={@flash}>
-  <StudioComponents.studio_header
-    active_tab={:swatches}
-    query={@code}
-    history_key="fengmo_swatches_history"
-  >
-    <StudioComponents.swatches_history
-      swatches_history={@swatches_history}
-      active={@active_palette && "#{@selected_source}:#{@active_palette.name}"}
-    />
-  </StudioComponents.studio_header>
+  <div class="app-shell">
+    <StudioComponents.studio_header
+      active_tab={:swatches}
+      query={@code}
+      history_key="fengmo_swatches_history"
+    >
+      <StudioComponents.swatches_history
+        swatches_history={@swatches_history}
+        badges={@swatch_badges}
+        active={@active_palette && "#{@selected_source}:#{@active_palette.name}"}
+      />
+    </StudioComponents.studio_header>
 
-  <div class="dictionary-layout">
-    <div class="panel-stack">
-      <section class="card">
-        <div class="card-header">
-          <h2>Controls</h2>
-          <span class="badge">
-            {length(@sources)} sources · {length(@available_names)} schemes
-          </span>
-        </div>
-
-        <.form for={@form} id="swatches-form" phx-change="change" class="panel-stack">
-          <.input
-            field={@form[:source]}
-            id="swatches-source"
-            label="Source"
-            type="select"
-            options={@sources}
-          />
-          <.input
-            field={@form[:name]}
-            id="swatches-name"
-            label="Palette"
-            type="select"
-            options={@available_names}
-          />
-        </.form>
-
-        <%= if @active_palette do %>
-          <div class="subsection">
-            <div class="chip-row">
-              <%= for hex <- @active_palette.colors do %>
-                <span class="badge">
-                  <span style={"display:inline-block;width:12px;height:12px;border-radius:3px;background:#{hex};border:1px solid var(--border-color);"}>
-                  </span>
-                  {hex}
-                </span>
-              <% end %>
-            </div>
-
-            <div class="chip-row" style="margin-top: 0.85rem;">
-              <button
-                type="button"
-                phx-click="use-as-canvas-palette"
-                class="tab-link"
-                aria-current={
-                  @saved_palette_id == "#{@selected_source}:#{@active_palette.name}" && "page"
-                }
-              >
-                <.icon name="hero-check-circle" class="icon-sm" />
-                <span>
-                  {if @saved_palette_id == "#{@selected_source}:#{@active_palette.name}",
-                    do: "Active Canvas Palette",
-                    else: "Use as Canvas Palette"}
-                </span>
-              </button>
-
-              <%= if @saved_palette_id do %>
-                <button
-                  type="button"
-                  phx-click="reset-canvas-palette"
-                  class="btn-ghost"
-                  title="Revert to default Xuan Paper / Ink Stone theme"
-                >
-                  <.icon name="hero-arrow-uturn-left" class="icon-xs" />
-                  <span>Reset to Default</span>
-                </button>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
-      </section>
-    </div>
-
-    <div class="panel-stack">
-      <section class="card">
-        <div class="card-header">
-          <h2>Preview</h2>
-          <%= if @active_palette do %>
+    <div class="dictionary-layout">
+      <div class="panel-stack">
+        <section class="card">
+          <div class="card-header">
+            <h2>Controls</h2>
             <span class="badge">
-              {@selected_source}:{@active_palette.name} · {BlendendPalette.polarity(@active_palette)}
+              {length(@sources)} sources · {length(@available_names)} schemes
             </span>
-          <% end %>
-        </div>
+          </div>
 
-        <div class="canvas-stage">
-          <%= if @image_base64 do %>
-            <img
-              src={"data:image/png;base64," <> @image_base64}
-              alt="Swatch preview"
+          <.form for={@form} id="swatches-form" phx-change="change" class="swatch-controls-form">
+            <.input
+              field={@form[:source]}
+              id="swatches-source"
+              label="Source"
+              type="select"
+              options={@sources}
+              class="swatch-select"
             />
-          <% else %>
-            <div class="empty-state">
-              <p>No swatch rendered yet</p>
-              <p class="hint-text">
-                {if @error, do: @error, else: "Select a source and palette to render."}
-              </p>
+            <.input
+              field={@form[:name]}
+              id="swatches-name"
+              label="Palette"
+              type="select"
+              options={@available_names}
+              class="swatch-select"
+            />
+          </.form>
+
+          <%= if @active_palette do %>
+            <% current_qualified = "#{@selected_source}:#{@active_palette.name}" %>
+            <% is_canvas_active? = @active_canvas_palette == current_qualified %>
+
+            <div class="subsection">
+              <div class="card-header">
+                <h3>Canvas Palette</h3>
+                <div class="chip-row">
+                  <button
+                    type="button"
+                    phx-click="apply-palette"
+                    class="glyph-chip is-latin"
+                    aria-pressed={is_canvas_active?}
+                  >
+                    {if is_canvas_active?,
+                      do: "✓ Active for Canvases",
+                      else: "Use as Canvas Palette"}
+                  </button>
+
+                  <%= if @active_canvas_palette do %>
+                    <button
+                      type="button"
+                      phx-click="reset-palette"
+                      class="btn-ghost"
+                      title="Revert canvases to default Xuan Paper / Ink Stone theme"
+                    >
+                      Reset to Default
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="chip-row">
+                <%= for hex <- @active_palette.colors do %>
+                  <span class="badge swatch-hex-badge">
+                    <span
+                      class="swatch-dot"
+                      style={"background:#{hex};"}
+                    >
+                    </span>
+                    {hex}
+                  </span>
+                <% end %>
+              </div>
             </div>
           <% end %>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <div class="panel-stack">
+        <section class="card">
+          <div class="card-header">
+            <h2>Preview</h2>
+            <%= if @active_palette do %>
+              <span class="badge">{@selected_source}:{@active_palette.name}</span>
+            <% end %>
+          </div>
+
+          <div class="canvas-stage">
+            <%= if @image_base64 do %>
+              <img
+                src={"data:image/png;base64," <> @image_base64}
+                alt="Swatch preview"
+              />
+            <% else %>
+              <div class="empty-state">
+                <p>No swatch rendered yet</p>
+                <p class="hint-text">
+                  {if @error, do: @error, else: "Select a source and palette to render."}
+                </p>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 </Layouts.app>

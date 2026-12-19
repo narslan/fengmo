@@ -1,9 +1,10 @@
 defmodule FengmoWeb.SwatchesLive do
   use FengmoWeb, :live_view
 
+  alias Fengmo.SwatchBadge
   alias FengmoWeb.StudioComponents
 
-  @history_key "fengmo_swatches_history"
+  @swatches_history_key "fengmo_swatches_history"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,11 +27,12 @@ defmodule FengmoWeb.SwatchesLive do
       socket
       |> assign(:code, nil)
       |> assign(:theme, :light)
-      |> assign(:saved_palette_id, nil)
       |> assign(:form, build_form(default_source, default_name))
       |> assign(:image_base64, nil)
       |> assign(:swatches_history, initial_history)
+      |> assign(:swatch_badges, %{})
       |> assign(:history_restored?, false)
+      |> assign(:active_canvas_palette, nil)
       |> assign(:error, nil)
       |> assign(
         palette_index: palette_index,
@@ -39,6 +41,7 @@ defmodule FengmoWeb.SwatchesLive do
         available_names: default_names,
         active_palette: active_palette
       )
+      |> ensure_badges_rendered(initial_history)
 
     if connected?(socket) and active_palette do
       send(self(), {:render_swatches, active_palette})
@@ -73,15 +76,14 @@ defmodule FengmoWeb.SwatchesLive do
   end
 
   @impl true
-  def handle_event("use-as-canvas-palette", _params, socket) do
+  def handle_event("apply-palette", _params, socket) do
     case socket.assigns.active_palette do
-      %BlendendPalette{source: source, name: name} ->
-        qualified = "#{source}:#{name}"
+      %BlendendPalette{} ->
+        qualified = "#{socket.assigns.selected_source}:#{socket.assigns.active_palette.name}"
 
         {:noreply,
          socket
-         |> assign(:saved_palette_id, qualified)
-         |> put_flash(:info, "Canvas palette set to #{qualified}")
+         |> assign(:active_canvas_palette, qualified)
          |> push_event("set-active-palette", %{palette: qualified})}
 
       _ ->
@@ -90,37 +92,36 @@ defmodule FengmoWeb.SwatchesLive do
   end
 
   @impl true
-  def handle_event("reset-canvas-palette", _params, socket) do
+  def handle_event("reset-palette", _params, socket) do
     {:noreply,
      socket
-     |> assign(:saved_palette_id, nil)
-     |> put_flash(:info, "Canvas palette reset to default theme")
+     |> assign(:active_canvas_palette, nil)
      |> push_event("set-active-palette", %{palette: nil})}
   end
 
   @impl true
   def handle_event("palette-changed", %{"palette" => qualified}, socket) do
-    socket = assign(socket, :saved_palette_id, qualified)
-
-    case is_binary(qualified) && String.split(qualified, ":", parts: 2) do
-      [source, name] ->
-        names = Map.get(socket.assigns.palette_index, source, [])
-        {:noreply, apply_palette_selection(socket, source, names, name, record_history?: false)}
-
-      _ ->
-        {:noreply, socket}
-    end
+    {:noreply, assign(socket, :active_canvas_palette, qualified)}
   end
 
   @impl true
-  def handle_event("restore-history", %{"key" => @history_key, "history" => saved}, socket)
+  def handle_event(
+        "restore-history",
+        %{"key" => @swatches_history_key, "history" => saved},
+        socket
+      )
       when is_list(saved) do
     restore_swatches(socket, saved)
   end
 
   @impl true
+  def handle_event("restore-history", %{"key" => _other_key}, socket) do
+    {:noreply, socket}
+  end
+
+  @impl true
   def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
-    restore_swatches(socket, Enum.filter(saved, &String.contains?(&1, ":")))
+    restore_swatches(socket, saved)
   end
 
   @impl true
@@ -135,7 +136,8 @@ defmodule FengmoWeb.SwatchesLive do
     {:noreply,
      socket
      |> assign(:swatches_history, kept)
-     |> push_event("sync-history", %{key: @history_key, history: kept})}
+     |> ensure_badges_rendered(kept)
+     |> push_event("sync-history", %{key: @swatches_history_key, history: kept})}
   end
 
   @impl true
@@ -168,32 +170,27 @@ defmodule FengmoWeb.SwatchesLive do
      socket
      |> assign(:swatches_history, merged)
      |> assign(:history_restored?, true)
-     |> push_event("sync-history", %{key: @history_key, history: merged})}
+     |> ensure_badges_rendered(merged)
+     |> push_event("sync-history", %{key: @swatches_history_key, history: merged})}
   end
 
-  defp apply_palette_selection(socket, source, available_names, name, opts \\ []) do
-    record? = Keyword.get(opts, :record_history?, true)
-
+  defp apply_palette_selection(socket, source, available_names, name) do
     case BlendendPalette.fetch(source, name) do
       {:ok, palette} ->
+        qualified = "#{source}:#{name}"
         {img, err} = render_swatches(palette)
 
-        socket =
-          socket
-          |> assign(:form, build_form(source, name))
-          |> assign(:image_base64, img)
-          |> assign(:error, err)
-          |> assign(
-            selected_source: source,
-            available_names: available_names,
-            active_palette: palette
-          )
-
-        if record? do
-          StudioComponents.record_swatches_history(socket, "#{source}:#{name}")
-        else
-          socket
-        end
+        socket
+        |> assign(:form, build_form(source, name))
+        |> assign(:image_base64, img)
+        |> assign(:error, err)
+        |> assign(
+          selected_source: source,
+          available_names: available_names,
+          active_palette: palette
+        )
+        |> StudioComponents.record_swatches_history(qualified)
+        |> ensure_badges_rendered([qualified])
 
       {:error, _} ->
         socket
@@ -205,6 +202,31 @@ defmodule FengmoWeb.SwatchesLive do
           available_names: available_names,
           active_palette: nil
         )
+    end
+  end
+
+  defp ensure_badges_rendered(socket, qualified_names) do
+    existing = socket.assigns.swatch_badges
+
+    updated =
+      Enum.reduce(qualified_names, existing, fn qualified, acc ->
+        if Map.has_key?(acc, qualified) do
+          acc
+        else
+          case render_badge(qualified) do
+            {:ok, b64} -> Map.put(acc, qualified, b64)
+            _ -> acc
+          end
+        end
+      end)
+
+    assign(socket, :swatch_badges, updated)
+  end
+
+  defp render_badge(qualified) do
+    with {:ok, palette} <- BlendendPalette.fetch(qualified),
+         {:ok, base64} <- SwatchBadge.render(palette, width: 64, height: 18, radius: 4) do
+      {:ok, base64}
     end
   end
 
