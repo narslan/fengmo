@@ -41,3 +41,4 @@ npm-debug.log
 priv/repo/*.db*
 priv/hanzi
 priv/fonts
+priv/han_fonts

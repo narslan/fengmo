@@ -1,68 +1,94 @@
 defmodule FengmoWeb.HistoryHook do
-  import Phoenix.LiveView
+  @moduledoc """
+  Shared LiveView lifecycle hook for synchronizing search history, theme changes,
+  and the active BlendendPalette across studio tabs.
+  """
   import Phoenix.Component
-  alias FengmoWeb.StudioComponents
+  import Phoenix.LiveView
+
+  @search_history_key "fengmo_search_history"
 
   def on_mount(:default, _params, _session, socket) do
     socket =
       socket
+      |> assign_new(:history, fn -> [] end)
       |> assign_new(:history_restored?, fn -> false end)
       |> assign_new(:theme, fn -> :light end)
-      |> attach_hook(:history, :handle_event, &handle_history_event/3)
-      |> attach_hook(:theme_sync, :handle_event, &handle_theme_event/3)
+      |> assign_new(:active_palette, fn -> nil end)
+      |> attach_hook(:studio_history_events, :handle_event, &handle_studio_event/3)
 
     {:cont, socket}
   end
 
-  defp handle_theme_event("theme-changed", %{"theme" => theme_str}, socket) do
-    theme = if theme_str == "dark", do: :dark, else: :light
+  defp handle_studio_event("restore-history", %{"key" => @search_history_key, "history" => saved}, socket)
+       when is_list(saved) do
+    restore_search_history(socket, saved)
+  end
 
-    if socket.view == FengmoWeb.CharacterLive do
-      # Let CharacterLive's own handle_event("theme-changed", ...) re-trigger rendering
+  defp handle_studio_event("restore-history", %{"key" => _other_key}, socket) do
+    {:halt, socket}
+  end
+
+  defp handle_studio_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
+    restore_search_history(socket, Enum.reject(saved, &String.contains?(&1, ":")))
+  end
+
+  defp handle_studio_event("clear-history", _params, socket) do
+    current = Map.get(socket.assigns, :code, "")
+    kept = if is_binary(current) and String.trim(current) != "", do: [String.trim(current)], else: []
+
+    {:halt,
+     socket
+     |> assign(:history, kept)
+     |> push_event("sync-history", %{key: @search_history_key, history: kept})}
+  end
+
+  # Let the LiveView handle "palette-changed" itself if it defines one (like CharacterLive);
+  # otherwise update :active_palette cleanly here without crashing views like DictionaryLive.
+  defp handle_studio_event("palette-changed", %{"palette" => qualified}, socket) do
+    if function_exported?(socket.view, :handle_event, 3) and socket.view == FengmoWeb.CharacterLive do
       {:cont, socket}
     else
+      palette = resolve_palette(qualified)
+      {:halt, assign(socket, :active_palette, palette)}
+    end
+  end
+
+  defp handle_studio_event("theme-changed", %{"theme" => theme_str}, socket) do
+    if function_exported?(socket.view, :handle_event, 3) and socket.view == FengmoWeb.CharacterLive do
+      {:cont, socket}
+    else
+      theme = if theme_str == "dark", do: :dark, else: :light
       {:halt, assign(socket, :theme, theme)}
     end
   end
 
-  defp handle_theme_event(_event, _params, socket), do: {:cont, socket}
+  defp handle_studio_event(_event, _params, socket), do: {:cont, socket}
 
-  defp handle_history_event("restore-history", %{"history" => saved}, socket)
-       when is_list(saved) do
-    merged =
-      saved
-      |> Enum.reverse()
-      |> Enum.reduce([], &StudioComponents.push_history(&2, &1))
-
-    current = socket.assigns[:code] || ""
+  defp restore_search_history(socket, saved) do
+    current = Map.get(socket.assigns, :code, "")
 
     merged =
-      if current != "" and current != "一" do
-        StudioComponents.push_history(merged, current)
-      else
-        if merged == [], do: [current], else: merged
-      end
+      [current | saved]
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == "" or String.contains?(&1, ":")))
+      |> Enum.uniq()
+      |> Enum.take(12)
 
-    socket =
-      socket
-      |> assign(:history, merged)
-      |> assign(:history_restored?, true)
-      |> push_event("sync-history", %{history: merged})
-
-    {:halt, socket}
+    {:halt,
+     socket
+     |> assign(:history, merged)
+     |> assign(:history_restored?, true)
+     |> push_event("sync-history", %{key: @search_history_key, history: merged})}
   end
 
-  defp handle_history_event("clear-history", _params, socket) do
-    active = socket.assigns[:code] || ""
-    history = if active != "", do: [active], else: []
-
-    socket =
-      socket
-      |> assign(:history, history)
-      |> push_event("sync-history", %{history: history})
-
-    {:halt, socket}
+  defp resolve_palette(id) when is_binary(id) and id != "" do
+    case BlendendPalette.fetch(id) do
+      {:ok, %BlendendPalette{} = p} -> p
+      _ -> nil
+    end
   end
 
-  defp handle_history_event(_event, _params, socket), do: {:cont, socket}
+  defp resolve_palette(_), do: nil
 end

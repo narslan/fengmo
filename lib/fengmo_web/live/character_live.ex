@@ -37,6 +37,7 @@ defmodule FengmoWeb.CharacterLive do
       |> assign(:render_ref, nil)
       |> assign(:pending_render_code, nil)
       |> assign(:theme, :light)
+      |> assign(:active_palette, nil)
       |> load_character_data(initial_glyph)
 
     socket =
@@ -118,6 +119,33 @@ defmodule FengmoWeb.CharacterLive do
   end
 
   @impl true
+  def handle_event("palette-changed", %{"palette" => qualified}, socket) do
+    palette =
+      with id when is_binary(id) and id != "" <- qualified,
+           {:ok, %BlendendPalette{} = p} <- BlendendPalette.fetch(id) do
+        p
+      else
+        _ -> nil
+      end
+
+    cond do
+      socket.assigns.active_palette == palette ->
+        {:noreply, socket}
+
+      socket.assigns.code == "" ->
+        {:noreply, assign(socket, :active_palette, palette)}
+
+      true ->
+        socket =
+          socket
+          |> assign(:active_palette, palette)
+          |> request_render(socket.assigns.code)
+
+        {:noreply, socket}
+    end
+  end
+
+  @impl true
   def handle_event("select-glyph", %{"glyph" => raw_glyph}, socket) do
     glyph = extract_single_han(raw_glyph)
 
@@ -192,6 +220,13 @@ defmodule FengmoWeb.CharacterLive do
 
   defp build_decomposition_tokens(_, _components), do: []
 
+  defp resolve_render_palette(socket) do
+    case socket.assigns[:active_palette] do
+      %BlendendPalette{} = p -> BlendendPalette.adapt_to_theme(p, socket.assigns.theme)
+      nil -> socket.assigns.theme
+    end
+  end
+
   defp request_render(socket, code) when is_binary(code) do
     if socket.assigns.rendering? do
       assign(socket, :pending_render_code, code)
@@ -205,7 +240,7 @@ defmodule FengmoWeb.CharacterLive do
     ref = make_ref()
     char_info = socket.assigns.char_info
     components = socket.assigns.decomposition_components
-    theme = socket.assigns.theme
+    render_palette = resolve_render_palette(socket)
 
     {:ok, _pid} =
       Task.start(fn ->
@@ -233,7 +268,7 @@ defmodule FengmoWeb.CharacterLive do
 
         result =
           try do
-            Renderer.render(code, strokes: strokes, theme: theme)
+            Renderer.render(code, strokes: strokes, palette: render_palette)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
@@ -241,7 +276,7 @@ defmodule FengmoWeb.CharacterLive do
 
         stroke_steps =
           if strokes != [] do
-            case Renderer.render_consecutive_strokes(strokes, theme: theme) do
+            case Renderer.render_consecutive_strokes(strokes, palette: render_palette) do
               {:ok, steps} -> steps
               _ -> []
             end
@@ -255,7 +290,7 @@ defmodule FengmoWeb.CharacterLive do
               case Renderer.render_component_icon(comp.glyph, comp.strokes,
                      size: 96,
                      padding: 8,
-                     theme: theme,
+                     palette: render_palette,
                      ink_color: comp.ink_rgb
                    ) do
                 {:ok, b64} -> b64
@@ -268,7 +303,7 @@ defmodule FengmoWeb.CharacterLive do
         ancient_scripts =
           try do
             candidates = Dictionary.glyph_candidates(code)
-            Renderer.render_ancient_script(candidates, theme: theme)
+            Renderer.render_ancient_script(candidates, palette: render_palette)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}

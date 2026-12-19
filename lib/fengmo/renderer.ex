@@ -6,50 +6,71 @@ defmodule Fengmo.Renderer do
   @moduledoc """
   Evaluates Blendend.Draw code and returns base64-encoded PNG output.
   Provides character rendering via typography and vector stroke path construction,
-  with built-in `:light` (Xuan paper), `:dark` (Ink stone), and `%BlendendPalette{}`
-  theme palettes.
+  resolving `:light` (`fengmo:xuan_paper`), `:dark` (`fengmo:ink_stone`), or custom
+  `%BlendendPalette{}` structs from `BlendendPalette`.
   """
 
+  @fallback_light %{
+    bg: {250, 248, 245},
+    grid: {235, 220, 210},
+    border: {210, 180, 170},
+    divider: {236, 226, 216},
+    ink: {45, 55, 72},
+    muted: {100, 116, 139},
+    active: {215, 38, 56}
+  }
+
+  @fallback_dark %{
+    bg: {38, 35, 32},
+    grid: {63, 58, 53},
+    border: {87, 80, 73},
+    divider: {56, 51, 46},
+    ink: {245, 243, 239},
+    muted: {168, 162, 158},
+    active: {239, 68, 68}
+  }
+
   defp theme_palette(:dark) do
-    %{
-      bg: {38, 35, 32},
-      grid: {63, 58, 53},
-      border: {87, 80, 73},
-      divider: {56, 51, 46},
-      ink: {245, 243, 239},
-      muted: {168, 162, 158},
-      active: {239, 68, 68}
-    }
+    case BlendendPalette.fetch("fengmo", "ink_stone") do
+      {:ok, palette} -> theme_palette(palette)
+      {:error, _} -> @fallback_dark
+    end
   end
 
   defp theme_palette(%BlendendPalette{} = bp) do
+    defaults =
+      case BlendendPalette.polarity(bp) do
+        :dark -> @fallback_dark
+        :light -> @fallback_light
+      end
+
     colors = bp.colors || []
-    primary = bp.stroke || List.first(colors) || {45, 55, 72}
-    accent = Enum.at(colors, 1) || List.first(colors) || {215, 38, 56}
-    secondary = Enum.at(colors, 2) || primary
+    primary = bp.stroke || Enum.at(colors, 0) || defaults.ink
+    active = Enum.at(colors, 1) || primary
+    grid = Enum.at(colors, 2) || defaults.grid
+    border = Enum.at(colors, 3) || bp.stroke || primary
+    divider = Enum.at(colors, 4) || grid
+    muted = Enum.at(colors, 5) || secondary_or(colors, defaults.muted)
 
     %{
-      bg: bp.background || {250, 248, 245},
-      grid: secondary,
-      border: bp.stroke || primary,
-      divider: secondary,
+      bg: bp.background || defaults.bg,
+      grid: grid,
+      border: border,
+      divider: divider,
       ink: primary,
-      muted: secondary,
-      active: accent
+      muted: muted,
+      active: active
     }
   end
 
   defp theme_palette(_light) do
-    %{
-      bg: {250, 248, 245},
-      grid: {235, 220, 210},
-      border: {210, 180, 170},
-      divider: {236, 226, 216},
-      ink: {45, 55, 72},
-      muted: {100, 116, 139},
-      active: {215, 38, 56}
-    }
+    case BlendendPalette.fetch("fengmo", "xuan_paper") do
+      {:ok, palette} -> theme_palette(palette)
+      {:error, _} -> @fallback_light
+    end
   end
+
+  defp secondary_or(colors, fallback), do: Enum.at(colors, 2) || fallback
 
   @doc """
   Renders text or character strokes onto a 700×700 Tianzige (田字格) canvas.
@@ -119,8 +140,7 @@ defmodule Fengmo.Renderer do
 
   def render_phrase(syllables, opts) when is_list(syllables) do
     normalized = Enum.map(syllables, &normalize_syllable/1)
-    theme = active_theme(opts)
-    palette = theme_palette(theme)
+    palette = theme_palette(active_theme(opts))
     colors = opts |> Keyword.put_new(:divider_color, palette.grid) |> resolve_colors()
 
     char_size = opts |> Keyword.get(:char_size, 88) |> max(44) |> min(140)

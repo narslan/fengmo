@@ -3,6 +3,8 @@ defmodule FengmoWeb.SwatchesLive do
 
   alias FengmoWeb.StudioComponents
 
+  @history_key "fengmo_swatches_history"
+
   @impl true
   def mount(_params, _session, socket) do
     palette_index = BlendendPalette.index()
@@ -24,6 +26,7 @@ defmodule FengmoWeb.SwatchesLive do
       socket
       |> assign(:code, nil)
       |> assign(:theme, :light)
+      |> assign(:saved_palette_id, nil)
       |> assign(:form, build_form(default_source, default_name))
       |> assign(:image_base64, nil)
       |> assign(:swatches_history, initial_history)
@@ -70,26 +73,54 @@ defmodule FengmoWeb.SwatchesLive do
   end
 
   @impl true
-  def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
-    current =
-      if socket.assigns.active_palette do
-        "#{socket.assigns.selected_source}:#{socket.assigns.active_palette.name}"
-      else
-        ""
-      end
+  def handle_event("use-as-canvas-palette", _params, socket) do
+    case socket.assigns.active_palette do
+      %BlendendPalette{source: source, name: name} ->
+        qualified = "#{source}:#{name}"
 
-    merged =
-      [current | saved]
-      |> Enum.filter(&is_binary/1)
-      |> Enum.reject(&(&1 == ""))
-      |> Enum.uniq()
-      |> Enum.take(12)
+        {:noreply,
+         socket
+         |> assign(:saved_palette_id, qualified)
+         |> put_flash(:info, "Canvas palette set to #{qualified}")
+         |> push_event("set-active-palette", %{palette: qualified})}
 
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("reset-canvas-palette", _params, socket) do
     {:noreply,
      socket
-     |> assign(:swatches_history, merged)
-     |> assign(:history_restored?, true)
-     |> push_event("sync-history", %{history: merged})}
+     |> assign(:saved_palette_id, nil)
+     |> put_flash(:info, "Canvas palette reset to default theme")
+     |> push_event("set-active-palette", %{palette: nil})}
+  end
+
+  @impl true
+  def handle_event("palette-changed", %{"palette" => qualified}, socket) do
+    socket = assign(socket, :saved_palette_id, qualified)
+
+    case is_binary(qualified) && String.split(qualified, ":", parts: 2) do
+      [source, name] ->
+        names = Map.get(socket.assigns.palette_index, source, [])
+        {:noreply, apply_palette_selection(socket, source, names, name, record_history?: false)}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("restore-history", %{"key" => @history_key, "history" => saved}, socket)
+      when is_list(saved) do
+    restore_swatches(socket, saved)
+  end
+
+  @impl true
+  def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
+    restore_swatches(socket, Enum.filter(saved, &String.contains?(&1, ":")))
   end
 
   @impl true
@@ -104,7 +135,7 @@ defmodule FengmoWeb.SwatchesLive do
     {:noreply,
      socket
      |> assign(:swatches_history, kept)
-     |> push_event("sync-history", %{history: kept})}
+     |> push_event("sync-history", %{key: @history_key, history: kept})}
   end
 
   @impl true
@@ -119,21 +150,50 @@ defmodule FengmoWeb.SwatchesLive do
     {:noreply, assign(socket, image_base64: image_base64, error: error)}
   end
 
-  defp apply_palette_selection(socket, source, available_names, name) do
+  defp restore_swatches(socket, saved) do
+    current =
+      if socket.assigns.active_palette do
+        "#{socket.assigns.selected_source}:#{socket.assigns.active_palette.name}"
+      else
+        ""
+      end
+
+    merged =
+      [current | saved]
+      |> Enum.filter(&(is_binary(&1) and String.contains?(&1, ":")))
+      |> Enum.uniq()
+      |> Enum.take(12)
+
+    {:noreply,
+     socket
+     |> assign(:swatches_history, merged)
+     |> assign(:history_restored?, true)
+     |> push_event("sync-history", %{key: @history_key, history: merged})}
+  end
+
+  defp apply_palette_selection(socket, source, available_names, name, opts \\ []) do
+    record? = Keyword.get(opts, :record_history?, true)
+
     case BlendendPalette.fetch(source, name) do
       {:ok, palette} ->
         {img, err} = render_swatches(palette)
 
-        socket
-        |> assign(:form, build_form(source, name))
-        |> assign(:image_base64, img)
-        |> assign(:error, err)
-        |> assign(
-          selected_source: source,
-          available_names: available_names,
-          active_palette: palette
-        )
-        |> StudioComponents.record_swatches_history("#{source}:#{name}")
+        socket =
+          socket
+          |> assign(:form, build_form(source, name))
+          |> assign(:image_base64, img)
+          |> assign(:error, err)
+          |> assign(
+            selected_source: source,
+            available_names: available_names,
+            active_palette: palette
+          )
+
+        if record? do
+          StudioComponents.record_swatches_history(socket, "#{source}:#{name}")
+        else
+          socket
+        end
 
       {:error, _} ->
         socket

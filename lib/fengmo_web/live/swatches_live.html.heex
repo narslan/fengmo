@@ -48,6 +48,36 @@
                 </span>
               <% end %>
             </div>
+
+            <div class="chip-row" style="margin-top: 0.85rem;">
+              <button
+                type="button"
+                phx-click="use-as-canvas-palette"
+                class="tab-link"
+                aria-current={
+                  @saved_palette_id == "#{@selected_source}:#{@active_palette.name}" && "page"
+                }
+              >
+                <.icon name="hero-check-circle" class="icon-sm" />
+                <span>
+                  {if @saved_palette_id == "#{@selected_source}:#{@active_palette.name}",
+                    do: "Active Canvas Palette",
+                    else: "Use as Canvas Palette"}
+                </span>
+              </button>
+
+              <%= if @saved_palette_id do %>
+                <button
+                  type="button"
+                  phx-click="reset-canvas-palette"
+                  class="btn-ghost"
+                  title="Revert to default Xuan Paper / Ink Stone theme"
+                >
+                  <.icon name="hero-arrow-uturn-left" class="icon-xs" />
+                  <span>Reset to Default</span>
+                </button>
+              <% end %>
+            </div>
           </div>
         <% end %>
       </section>
@@ -58,7 +88,9 @@
         <div class="card-header">
           <h2>Preview</h2>
           <%= if @active_palette do %>
-            <span class="badge">{@selected_source}:{@active_palette.name}</span>
+            <span class="badge">
+              {@selected_source}:{@active_palette.name} · {BlendendPalette.polarity(@active_palette)}
+            </span>
           <% end %>
         </div>
 

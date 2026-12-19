@@ -12,8 +12,8 @@ config :fengmo,
   generators: [timestamp_type: :utc_datetime]
 
 config :blendend_font,
-  font_paths: ["priv/fonts"],
-  include_system_fonts: false
+  font_paths: ["priv/fonts", "priv/han_fonts"],
+  include_system_fonts: true
 
 # Configure the endpoint
 config :fengmo, FengmoWeb.Endpoint,

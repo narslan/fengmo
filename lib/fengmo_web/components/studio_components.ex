@@ -7,7 +7,7 @@ defmodule FengmoWeb.StudioComponents do
 
   attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches]
   attr :query, :string, default: nil
-  attr :history_key, :string, default: "fengmo_search_history"
+  attr :history_key, :string, default: nil
   attr :title, :string, default: "fèngmò (凤墨 / 鳳墨)"
   attr :subtitle, :string, default: "fèngmò • Chinese Character Interface"
   attr :description, :string, default: nil
@@ -15,11 +15,16 @@ defmodule FengmoWeb.StudioComponents do
   slot :inner_block
 
   def studio_header(assigns) do
+    assigns =
+      assign_new(assigns, :resolved_history_key, fn ->
+        assigns.history_key || default_history_key(assigns.active_tab)
+      end)
+
     ~H"""
     <header
-      id="studio-header"
+      id={"studio-header-#{@active_tab}"}
       phx-hook="SearchHistory"
-      data-history-key={@history_key}
+      data-history-key={@resolved_history_key}
       class="studio-header"
     >
       <div class="studio-topbar">
@@ -64,6 +69,9 @@ defmodule FengmoWeb.StudioComponents do
     """
   end
 
+  defp default_history_key(:swatches), do: "fengmo_swatches_history"
+  defp default_history_key(_), do: "fengmo_search_history"
+
   def theme_switcher(assigns) do
     ~H"""
     <div class="theme-switcher" role="group" aria-label="Color theme">
@@ -106,13 +114,17 @@ defmodule FengmoWeb.StudioComponents do
 
   def search_history_bar(assigns) do
     visible_history =
-      if assigns.single_char_only do
-        Enum.filter(assigns.history, fn item ->
-          String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
-        end)
-      else
-        assigns.history
-      end
+      assigns.history
+      |> Enum.reject(&swatch_entry?/1)
+      |> then(fn items ->
+        if assigns.single_char_only do
+          Enum.filter(items, fn item ->
+            String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
+          end)
+        else
+          items
+        end
+      end)
 
     assigns = assign(assigns, :visible_history, visible_history)
 
@@ -154,14 +166,17 @@ defmodule FengmoWeb.StudioComponents do
   attr :active, :string, default: nil
 
   def swatches_history(assigns) do
+    visible_swatches = Enum.filter(assigns.swatches_history, &swatch_entry?/1)
+    assigns = assign(assigns, :visible_swatches, visible_swatches)
+
     ~H"""
-    <%= if length(@swatches_history) > 1 do %>
+    <%= if length(@visible_swatches) > 1 do %>
       <div class="history-bar">
         <div class="history-items">
           <span class="history-label">
             <.icon name="hero-clock" class="icon-xs" /> Recent Palettes:
           </span>
-          <%= for h <- @swatches_history do %>
+          <%= for h <- @visible_swatches do %>
             <button
               type="button"
               phx-click="select-swatch"
@@ -187,6 +202,9 @@ defmodule FengmoWeb.StudioComponents do
     <% end %>
     """
   end
+
+  defp swatch_entry?(item) when is_binary(item), do: String.contains?(item, ":")
+  defp swatch_entry?(_), do: false
 
   attr :form, :any, required: true
   attr :id, :string, required: true
@@ -234,28 +252,34 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   @doc """
-  Updates `:history` in socket assigns and syncs it to browser localStorage.
+  Updates `:history` in socket assigns and syncs it to browser localStorage (`fengmo_search_history`).
   """
   def record_history(socket, term) when is_binary(term) do
     history = push_history(socket.assigns.history, term)
     socket = Phoenix.Component.assign(socket, :history, history)
 
     if socket.assigns[:history_restored?] do
-      Phoenix.LiveView.push_event(socket, "sync-history", %{history: history})
+      Phoenix.LiveView.push_event(socket, "sync-history", %{
+        key: "fengmo_search_history",
+        history: history
+      })
     else
       socket
     end
   end
 
   @doc """
-  Updates `:swatches_history` in socket assigns and syncs it to browser localStorage.
+  Updates `:swatches_history` in socket assigns and syncs it to browser localStorage (`fengmo_swatches_history`).
   """
   def record_swatches_history(socket, qualified_name) when is_binary(qualified_name) do
     history = push_history(socket.assigns.swatches_history, qualified_name)
     socket = Phoenix.Component.assign(socket, :swatches_history, history)
 
     if socket.assigns[:history_restored?] do
-      Phoenix.LiveView.push_event(socket, "sync-history", %{history: history})
+      Phoenix.LiveView.push_event(socket, "sync-history", %{
+        key: "fengmo_swatches_history",
+        history: history
+      })
     else
       socket
     end
