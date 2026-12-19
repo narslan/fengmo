@@ -2,58 +2,82 @@
   <StudioComponents.studio_header
     active_tab={:swatches}
     query={@code}
-    subtitle="fèngmò • Characters (Strokes, Radicals & Root)"
+    history_key="fengmo_swatches_history"
   >
+    <StudioComponents.swatches_history
+      swatches_history={@swatches_history}
+      active={@active_palette && "#{@selected_source}:#{@active_palette.name}"}
+    />
   </StudioComponents.studio_header>
 
-  <div class="">
-    <div class="">
-      <h2 class="">
-        Controls
-      </h2>
-      <.form for={@form} id="swatches-form" phx-change="change" class="">
-        <.input
-          field={@form[:source]}
-          id="swatches-source"
-          type="select"
-          options={@sources}
-          class=""
-        />
-        <.input
-          field={@form[:name]}
-          id="swatches-name"
-          type="select"
-          options={@available_names}
-          class=""
-        />
-        <p class="">
-          {length(@sources)} sources · {length(@available_names)} schemes
-        </p>
-      </.form>
+  <div class="dictionary-layout">
+    <div class="panel-stack">
+      <section class="card">
+        <div class="card-header">
+          <h2>Controls</h2>
+          <span class="badge">
+            {length(@sources)} sources · {length(@available_names)} schemes
+          </span>
+        </div>
+
+        <.form for={@form} id="swatches-form" phx-change="change" class="panel-stack">
+          <.input
+            field={@form[:source]}
+            id="swatches-source"
+            label="Source"
+            type="select"
+            options={@sources}
+          />
+          <.input
+            field={@form[:name]}
+            id="swatches-name"
+            label="Palette"
+            type="select"
+            options={@available_names}
+          />
+        </.form>
+
+        <%= if @active_palette do %>
+          <div class="subsection">
+            <div class="chip-row">
+              <%= for hex <- @active_palette.colors do %>
+                <span class="badge">
+                  <span style={"display:inline-block;width:12px;height:12px;border-radius:3px;background:#{hex};border:1px solid var(--border-color);"}>
+                  </span>
+                  {hex}
+                </span>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </section>
     </div>
 
-    <div class="">
-      <h2 class="">
-        Preview
-      </h2>
-      <div class="">
-        <%= if @image_base64 do %>
-          <div class="">
+    <div class="panel-stack">
+      <section class="card">
+        <div class="card-header">
+          <h2>Preview</h2>
+          <%= if @active_palette do %>
+            <span class="badge">{@selected_source}:{@active_palette.name}</span>
+          <% end %>
+        </div>
+
+        <div class="canvas-stage">
+          <%= if @image_base64 do %>
             <img
               src={"data:image/png;base64," <> @image_base64}
               alt="Swatch preview"
-              class=""
             />
-          </div>
-        <% else %>
-          <div class="">
-            <p class="">No swatch rendered yet</p>
-            <p class="">
-              {if @error, do: @error, else: "Select a source and palette to render."}
-            </p>
-          </div>
-        <% end %>
-      </div>
+          <% else %>
+            <div class="empty-state">
+              <p>No swatch rendered yet</p>
+              <p class="hint-text">
+                {if @error, do: @error, else: "Select a source and palette to render."}
+              </p>
+            </div>
+          <% end %>
+        </div>
+      </section>
     </div>
   </div>
 </Layouts.app>

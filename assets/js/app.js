@@ -26,17 +26,20 @@ import { hooks as colocatedHooks } from "phoenix-colocated/fengmo";
 import topbar from "../vendor/topbar";
 
 const SearchHistory = {
+  historyKey() {
+    return this.el.dataset.historyKey || "fengmo_search_history";
+  },
   mounted() {
     // Send saved history to the LiveView as soon as it connects
     const saved = JSON.parse(
-      localStorage.getItem("fengmo_search_history") || "[]",
+      localStorage.getItem(this.historyKey()) || "[]",
     );
 
     this.pushEvent("restore-history", { history: saved });
 
     // Listen for updates from the server
     this.handleEvent("sync-history", ({ history }) => {
-      localStorage.setItem("fengmo_search_history", JSON.stringify(history));
+      localStorage.setItem(this.historyKey(), JSON.stringify(history));
     });
 
     this.pushEvent("theme-changed", { theme: window.getEffectiveTheme() });
