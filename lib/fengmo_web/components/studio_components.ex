@@ -181,7 +181,7 @@ defmodule FengmoWeb.StudioComponents do
               type="button"
               phx-click="select-swatch"
               phx-value-swatch={h}
-              class="history-pill"
+              class="swatches-history-pill"
               aria-pressed={h == @active}
             >
               {h}
