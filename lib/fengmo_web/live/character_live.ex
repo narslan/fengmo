@@ -6,12 +6,12 @@ defmodule FengmoWeb.CharacterLive do
   alias Fengmo.Renderer
   alias FengmoWeb.StudioComponents
 
-  @component_palette [
-    %{ink_rgb: {5, 150, 105}},
-    %{ink_rgb: {215, 38, 56}},
-    %{ink_rgb: {79, 70, 229}},
-    %{ink_rgb: {217, 119, 6}},
-    %{ink_rgb: {124, 58, 237}}
+  @fallback_component_inks [
+    {5, 150, 105},
+    {215, 38, 56},
+    {79, 70, 229},
+    {217, 119, 6},
+    {124, 58, 237}
   ]
 
   @impl true
@@ -112,6 +112,7 @@ defmodule FengmoWeb.CharacterLive do
         socket =
           socket
           |> assign(:theme, theme)
+          |> refresh_component_colors()
           |> request_render(socket.assigns.code)
 
         {:noreply, socket}
@@ -133,12 +134,16 @@ defmodule FengmoWeb.CharacterLive do
         {:noreply, socket}
 
       socket.assigns.code == "" ->
-        {:noreply, assign(socket, :active_palette, palette)}
+        {:noreply,
+         socket
+         |> assign(:active_palette, palette)
+         |> refresh_component_colors()}
 
       true ->
         socket =
           socket
           |> assign(:active_palette, palette)
+          |> refresh_component_colors()
           |> request_render(socket.assigns.code)
 
         {:noreply, socket}
@@ -182,7 +187,7 @@ defmodule FengmoWeb.CharacterLive do
 
   defp load_character_data(socket, query) do
     char_info = Dictionary.get_character(query)
-    components = build_decomposition_components(char_info)
+    components = build_decomposition_components(char_info, socket)
     tokens = build_decomposition_tokens(char_info, components)
 
     socket
@@ -193,16 +198,41 @@ defmodule FengmoWeb.CharacterLive do
     |> assign(:component_icons, %{})
   end
 
-  defp build_decomposition_components(char_info) do
-    palette_count = length(@component_palette)
+  defp refresh_component_colors(socket) do
+    components = apply_palette_to_components(socket.assigns.decomposition_components, socket)
+    tokens = build_decomposition_tokens(socket.assigns.char_info, components)
 
+    socket
+    |> assign(:decomposition_components, components)
+    |> assign(:decomposition_tokens, tokens)
+  end
+
+  defp build_decomposition_components(char_info, socket) do
     char_info
     |> Dictionary.get_decomposition_components()
+    |> apply_palette_to_components(socket)
+  end
+
+  defp apply_palette_to_components(components, socket) do
+    inks = component_ink_swatches(socket)
+    ink_count = length(inks)
+
+    components
     |> Enum.with_index()
     |> Enum.map(fn {comp, idx} ->
-      style = Enum.at(@component_palette, rem(idx, palette_count))
-      Map.merge(comp, style)
+      ink = Enum.at(inks, rem(idx, ink_count))
+      Map.put(comp, :ink_rgb, ink)
     end)
+  end
+
+  defp component_ink_swatches(socket) do
+    case resolve_render_palette(socket) do
+      %BlendendPalette{colors: [_ | _] = colors} ->
+        colors
+
+      _ ->
+        @fallback_component_inks
+    end
   end
 
   defp build_decomposition_tokens(nil, _components), do: []
