@@ -1,15 +1,13 @@
 <Layouts.app flash={@flash}>
   <div class="app-shell">
-    <StudioComponents.studio_header
-      active_tab={:character}
-      query={@code}
-      subtitle="fèngmò • Characters (Strokes, Radicals & Root)"
-    >
-      <StudioComponents.search_history_bar
-        history={@history}
-        active={@code}
-        single_char_only={true}
-      />
+    <StudioComponents.studio_header active_tab={:character} query={@code}>
+      <:history_bar>
+        <StudioComponents.search_history_bar
+          history={@history}
+          active={@code}
+          single_char_only={true}
+        />
+      </:history_bar>
 
       <StudioComponents.search_form
         form={@form}

@@ -812,3 +812,15 @@ body {
   border-radius: 3px;
   border: 1px solid var(--border-color);
 }
+
+.topbar-history {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-text-pill {
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

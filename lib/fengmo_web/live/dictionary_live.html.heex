@@ -1,11 +1,9 @@
 <Layouts.app flash={@flash}>
   <div class="app-shell">
-    <StudioComponents.studio_header
-      active_tab={:dictionary}
-      query={@code}
-      subtitle="fèngmò (凤墨 / 鳳墨) • Dictionary & Vocabulary Search"
-    >
-      <StudioComponents.search_history_bar history={@history} active={@code} />
+    <StudioComponents.studio_header active_tab={:dictionary} query={@code}>
+      <:history_bar>
+        <StudioComponents.search_history_bar history={@history} active={@code} />
+      </:history_bar>
 
       <StudioComponents.search_form
         form={@form}
@@ -13,7 +11,6 @@
         input_id="dictionary-code"
         placeholder="Search Chinese characters (钟, 时钟), pinyin (zhong1, nihao), or English word..."
       />
-    
     </StudioComponents.studio_header>
 
     <!-- Dictionary Results Grid -->
@@ -38,7 +35,7 @@
             <div>
               <%= for entry <- @entries do %>
                 <article class="dict-entry">
-                                 <div class="dict-entry-top">
+                  <div class="dict-entry-top">
                     <div class="headword-group">
                       <button
                         type="button"
@@ -84,7 +81,6 @@
                       <% end %>
                     </div>
                   </div>
-
 
                   <ol>
                     <%= for def_item <- entry.definitions do %>

@@ -5,11 +5,13 @@
       query={@code}
       history_key="fengmo_swatches_history"
     >
-      <StudioComponents.swatches_history
-        swatches_history={@swatches_history}
-        badges={@swatch_badges}
-        active={@active_palette && "#{@selected_source}:#{@active_palette.name}"}
-      />
+      <:history_bar>
+        <StudioComponents.swatches_history
+          swatches_history={@swatches_history}
+          badges={@swatch_badges}
+          active={@active_palette && "#{@selected_source}:#{@active_palette.name}"}
+        />
+      </:history_bar>
     </StudioComponents.studio_header>
 
     <div class="dictionary-layout">

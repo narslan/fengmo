@@ -6,7 +6,8 @@ defmodule FengmoWeb.CharacterLive do
   alias Fengmo.Renderer
   alias FengmoWeb.StudioComponents
 
-  @search_history_key "fengmo_search_history"
+  @history_key "fengmo_character_history"
+  @max_history 8
 
   @fallback_component_inks [
     {5, 150, 105},
@@ -76,46 +77,19 @@ defmodule FengmoWeb.CharacterLive do
   end
 
   @impl true
-  def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
-    clean_saved =
-      saved
-      |> Enum.filter(&is_binary/1)
-      |> Enum.map(&extract_single_han/1)
-      |> Enum.reject(&(&1 == ""))
-      |> Enum.uniq()
+  def handle_event("restore-history", %{"key" => @history_key, "history" => saved}, socket)
+      when is_list(saved) do
+    restore_character_history(socket, saved)
+  end
 
-    # If the user visited /character without ?q=..., resume their last saved character
-    # instead of forcing "一" back onto the top of history.
-    {target_glyph, merged_history} =
-      if not socket.assigns.has_query_param? and clean_saved != [] do
-        [last | _] = clean_saved
-        {last, Enum.take(clean_saved, 12)}
-      else
-        current = socket.assigns.code
-
-        merged =
-          [current | clean_saved]
-          |> Enum.reject(&(&1 == ""))
-          |> Enum.uniq()
-          |> Enum.take(12)
-
-        {current, merged}
-      end
-
-    socket =
-      socket
-      |> assign(:history, merged_history)
-      |> assign(:history_restored?, true)
-      |> push_event("sync-history", %{key: @search_history_key, history: merged_history})
-
-    socket =
-      if target_glyph != "" and target_glyph != socket.assigns.code do
-        apply_glyph(socket, target_glyph, record_history?: false)
-      else
-        socket
-      end
-
+  @impl true
+  def handle_event("restore-history", %{"key" => _other_key}, socket) do
     {:noreply, socket}
+  end
+
+  @impl true
+  def handle_event("restore-history", %{"history" => saved}, socket) when is_list(saved) do
+    restore_character_history(socket, saved)
   end
 
   @impl true
@@ -205,6 +179,46 @@ defmodule FengmoWeb.CharacterLive do
     {:noreply, request_render(socket, target)}
   end
 
+  defp restore_character_history(socket, saved) do
+    clean_saved =
+      saved
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&extract_single_han/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    {target_glyph, merged_history} =
+      if not socket.assigns.has_query_param? and clean_saved != [] do
+        [last | _] = clean_saved
+        {last, Enum.take(clean_saved, @max_history)}
+      else
+        current = socket.assigns.code
+
+        merged =
+          [current | clean_saved]
+          |> Enum.reject(&(&1 == ""))
+          |> Enum.uniq()
+          |> Enum.take(@max_history)
+
+        {current, merged}
+      end
+
+    socket =
+      socket
+      |> assign(:history, merged_history)
+      |> assign(:history_restored?, true)
+      |> push_event("sync-history", %{key: @history_key, history: merged_history})
+
+    socket =
+      if target_glyph != "" and target_glyph != socket.assigns.code do
+        apply_glyph(socket, target_glyph, record_history?: false)
+      else
+        socket
+      end
+
+    {:noreply, socket}
+  end
+
   defp apply_glyph(socket, glyph, opts) do
     record? = Keyword.get(opts, :record_history?, true)
 
@@ -216,7 +230,7 @@ defmodule FengmoWeb.CharacterLive do
       |> request_render(glyph)
 
     if record? do
-      StudioComponents.record_history(socket, glyph)
+      StudioComponents.record_history(socket, glyph, key: @history_key, limit: @max_history)
     else
       socket
     end
@@ -303,8 +317,6 @@ defmodule FengmoWeb.CharacterLive do
     end
   end
 
-  # Picks the primary character ink color from the active palette so the large
-  # Tianzige character matches the palette's main color rather than plain black/white.
   defp resolve_primary_ink(socket) do
     case resolve_render_palette(socket) do
       %BlendendPalette{colors: [first | _]} -> first
