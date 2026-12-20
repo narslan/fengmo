@@ -143,12 +143,20 @@ defmodule FengmoWeb.SwatchesLive do
   @impl true
   def handle_event("theme-changed", %{"theme" => theme}, socket) do
     theme_atom = if theme == "dark", do: :dark, else: :light
-    {:noreply, assign(socket, :theme, theme_atom)}
+
+    socket = assign(socket, :theme, theme_atom)
+
+    if socket.assigns.active_palette do
+      {image_base64, error} = render_swatches(socket.assigns.active_palette, theme_atom)
+      {:noreply, assign(socket, image_base64: image_base64, error: error)}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
   def handle_info({:render_swatches, palette}, socket) do
-    {image_base64, error} = render_swatches(palette)
+    {image_base64, error} = render_swatches(palette, socket.assigns.theme)
     {:noreply, assign(socket, image_base64: image_base64, error: error)}
   end
 
@@ -178,7 +186,7 @@ defmodule FengmoWeb.SwatchesLive do
     case BlendendPalette.fetch(source, name) do
       {:ok, palette} ->
         qualified = "#{source}:#{name}"
-        {img, err} = render_swatches(palette)
+        {img, err} = render_swatches(palette, socket.assigns.theme)
 
         socket
         |> assign(:form, build_form(source, name))
@@ -234,10 +242,10 @@ defmodule FengmoWeb.SwatchesLive do
     to_form(%{"source" => source, "name" => name}, as: :swatches)
   end
 
-  defp render_swatches(nil), do: {nil, nil}
+  defp render_swatches(nil, _theme), do: {nil, nil}
 
-  defp render_swatches(%BlendendPalette{} = palette) do
-    case Fengmo.Swatches.render(palette) do
+  defp render_swatches(%BlendendPalette{} = palette, theme) do
+    case Fengmo.Swatches.render(palette, theme: theme) do
       {:ok, base64} -> {base64, nil}
       {:error, reason} -> {nil, inspect(reason)}
     end
