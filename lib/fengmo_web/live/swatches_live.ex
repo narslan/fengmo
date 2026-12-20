@@ -6,29 +6,27 @@ defmodule FengmoWeb.SwatchesLive do
 
   @swatches_history_key "fengmo_swatches_history"
   @max_history 5
+  @curated_source "fengmo"
 
   @impl true
   def mount(_params, _session, socket) do
-    palette_index = BlendendPalette.index()
-    sources = Map.keys(palette_index) |> Enum.sort()
-    default_source = List.first(sources)
-    default_names = Map.get(palette_index, default_source, [])
-    default_name = List.first(default_names)
+    theme = :light
+    {available_names, default_name} = load_theme_palettes(theme)
 
     active_palette =
-      case BlendendPalette.fetch(default_source, default_name) do
+      case BlendendPalette.fetch(@curated_source, default_name) do
         {:ok, palette} -> palette
         _ -> nil
       end
 
     initial_history =
-      if active_palette, do: ["#{default_source}:#{default_name}"], else: []
+      if active_palette, do: ["#{@curated_source}:#{default_name}"], else: []
 
     socket =
       socket
       |> assign(:code, nil)
-      |> assign(:theme, :light)
-      |> assign(:form, build_form(default_source, default_name))
+      |> assign(:theme, theme)
+      |> assign(:form, build_form(default_name))
       |> assign(:image_base64, nil)
       |> assign(:swatches_history, initial_history)
       |> assign(:swatch_badges, %{})
@@ -36,10 +34,8 @@ defmodule FengmoWeb.SwatchesLive do
       |> assign(:active_canvas_palette, nil)
       |> assign(:error, nil)
       |> assign(
-        palette_index: palette_index,
-        sources: sources,
-        selected_source: default_source,
-        available_names: default_names,
+        selected_source: @curated_source,
+        available_names: available_names,
         active_palette: active_palette
       )
       |> ensure_badges_rendered(initial_history)
@@ -52,27 +48,24 @@ defmodule FengmoWeb.SwatchesLive do
   end
 
   @impl true
-  def handle_event("change", %{"swatches" => %{"source" => source, "name" => name}}, socket) do
-    {selected_source, available_names, selected_name} =
-      if source != socket.assigns.selected_source do
-        names = Map.get(socket.assigns.palette_index, source, [])
-        {source, names, List.first(names)}
-      else
-        {source, socket.assigns.available_names, name}
-      end
-
-    {:noreply, apply_palette_selection(socket, selected_source, available_names, selected_name)}
+  def handle_event("change", %{"swatches" => %{"name" => name}}, socket) do
+    {:noreply, apply_palette_selection(socket, name)}
   end
 
   @impl true
   def handle_event("select-swatch", %{"swatch" => qualified}, socket) do
-    case String.split(qualified, ":", parts: 2) do
-      [source, name] ->
-        names = Map.get(socket.assigns.palette_index, source, [])
-        {:noreply, apply_palette_selection(socket, source, names, name)}
+    with [@curated_source, name] <- String.split(qualified, ":", parts: 2),
+         {:ok, palette} <- BlendendPalette.fetch(@curated_source, name) do
+      socket =
+        if palette.theme in [:dark, :light] and palette.theme != socket.assigns.theme do
+          switch_catalog_theme(socket, palette.theme)
+        else
+          socket
+        end
 
-      _ ->
-        {:noreply, socket}
+      {:noreply, apply_palette_selection(socket, name)}
+    else
+      _ -> {:noreply, socket}
     end
   end
 
@@ -80,7 +73,7 @@ defmodule FengmoWeb.SwatchesLive do
   def handle_event("apply-palette", _params, socket) do
     case socket.assigns.active_palette do
       %BlendendPalette{} ->
-        qualified = "#{socket.assigns.selected_source}:#{socket.assigns.active_palette.name}"
+        qualified = "#{@curated_source}:#{socket.assigns.active_palette.name}"
 
         {:noreply,
          socket
@@ -105,10 +98,11 @@ defmodule FengmoWeb.SwatchesLive do
     socket = assign(socket, :active_canvas_palette, qualified)
 
     with id when is_binary(id) <- qualified,
-         [source, name] <- String.split(id, ":", parts: 2),
-         names when names != [] <- Map.get(socket.assigns.palette_index, source),
-         true <- name in names do
-      {:noreply, apply_palette_selection(socket, source, names, name, record_history?: false)}
+         [@curated_source, name] <- String.split(id, ":", parts: 2),
+         {:ok, palette} <- BlendendPalette.fetch(@curated_source, name),
+         true <- palette.theme == socket.assigns.theme,
+         true <- name in socket.assigns.available_names do
+      {:noreply, apply_palette_selection(socket, name, record_history?: false)}
     else
       _ -> {:noreply, socket}
     end
@@ -138,47 +132,71 @@ defmodule FengmoWeb.SwatchesLive do
   def handle_event("theme-changed", %{"theme" => theme}, socket) do
     theme_atom = if theme == "dark", do: :dark, else: :light
 
-    socket = assign(socket, :theme, theme_atom)
-
-    if socket.assigns.active_palette do
-      {image_base64, error} = render_swatches(socket.assigns.active_palette, theme_atom)
-      {:noreply, assign(socket, image_base64: image_base64, error: error)}
-    else
+    if socket.assigns.theme == theme_atom do
       {:noreply, socket}
+    else
+      socket = switch_catalog_theme(socket, theme_atom)
+      {_names, default_name} = load_theme_palettes(theme_atom)
+
+      {:noreply, apply_palette_selection(socket, default_name, record_history?: false)}
     end
   end
 
   @impl true
   def handle_info({:render_swatches, palette}, socket) do
-    {image_base64, error} = render_swatches(palette, socket.assigns.theme)
+    {image_base64, error} = render_swatches(palette)
     {:noreply, assign(socket, image_base64: image_base64, error: error)}
+  end
+
+  defp switch_catalog_theme(socket, theme) do
+    {available_names, _default_name} = load_theme_palettes(theme)
+
+    socket
+    |> assign(:theme, theme)
+    |> assign(:available_names, available_names)
+  end
+
+  defp load_theme_palettes(theme) do
+    names =
+      theme
+      |> BlendendPalette.list_by_theme(@curated_source)
+      |> Enum.map(& &1.name)
+
+    preferred_name = if theme == :dark, do: "ink_stone", else: "xuan_paper"
+
+    default_name =
+      if preferred_name in names do
+        preferred_name
+      else
+        List.first(names)
+      end
+
+    {names, default_name}
   end
 
   defp restore_swatches(socket, saved) do
     clean_saved =
       saved
-      |> Enum.filter(&(is_binary(&1) and String.contains?(&1, ":")))
+      |> Enum.filter(&(is_binary(&1) and String.starts_with?(&1, "#{@curated_source}:")))
       |> Enum.uniq()
 
-    {target_qualified, merged} =
-      if is_nil(socket.assigns.active_canvas_palette) and clean_saved != [] do
-        [last | _] = clean_saved
-        {last, Enum.take(clean_saved, @max_history)}
+    matching_last =
+      Enum.find(clean_saved, fn qualified ->
+        case BlendendPalette.fetch(qualified) do
+          {:ok, %{theme: theme}} -> theme == socket.assigns.theme
+          _ -> false
+        end
+      end)
+
+    merged =
+      if clean_saved != [] do
+        Enum.take(clean_saved, @max_history)
       else
-        current =
-          if socket.assigns.active_palette do
-            "#{socket.assigns.selected_source}:#{socket.assigns.active_palette.name}"
-          else
-            ""
-          end
-
-        list =
-          [current | clean_saved]
-          |> Enum.reject(&(&1 == ""))
-          |> Enum.uniq()
-          |> Enum.take(@max_history)
-
-        {nil, list}
+        if socket.assigns.active_palette do
+          ["#{@curated_source}:#{socket.assigns.active_palette.name}"]
+        else
+          []
+        end
       end
 
     socket =
@@ -189,11 +207,10 @@ defmodule FengmoWeb.SwatchesLive do
       |> push_event("sync-history", %{key: @swatches_history_key, history: merged})
 
     socket =
-      with qualified when is_binary(qualified) <- target_qualified,
-           [source, name] <- String.split(qualified, ":", parts: 2),
-           names when names != [] <- Map.get(socket.assigns.palette_index, source),
-           true <- name in names do
-        apply_palette_selection(socket, source, names, name, record_history?: false)
+      with qualified when is_binary(qualified) <- matching_last,
+           [@curated_source, name] <- String.split(qualified, ":", parts: 2),
+           true <- name in socket.assigns.available_names do
+        apply_palette_selection(socket, name, record_history?: false)
       else
         _ -> socket
       end
@@ -201,24 +218,20 @@ defmodule FengmoWeb.SwatchesLive do
     {:noreply, socket}
   end
 
-  defp apply_palette_selection(socket, source, available_names, name, opts \\ []) do
+  defp apply_palette_selection(socket, name, opts \\ []) do
     record? = Keyword.get(opts, :record_history?, true)
 
-    case BlendendPalette.fetch(source, name) do
+    case BlendendPalette.fetch(@curated_source, name) do
       {:ok, palette} ->
-        qualified = "#{source}:#{name}"
-        {img, err} = render_swatches(palette, socket.assigns.theme)
+        qualified = "#{@curated_source}:#{name}"
+        {img, err} = render_swatches(palette)
 
         socket =
           socket
-          |> assign(:form, build_form(source, name))
+          |> assign(:form, build_form(name))
           |> assign(:image_base64, img)
           |> assign(:error, err)
-          |> assign(
-            selected_source: source,
-            available_names: available_names,
-            active_palette: palette
-          )
+          |> assign(:active_palette, palette)
           |> ensure_badges_rendered([qualified])
 
         if record? do
@@ -229,14 +242,10 @@ defmodule FengmoWeb.SwatchesLive do
 
       {:error, _} ->
         socket
-        |> assign(:form, build_form(source, name))
+        |> assign(:form, build_form(name))
         |> assign(:image_base64, nil)
         |> assign(:error, "Palette not found")
-        |> assign(
-          selected_source: source,
-          available_names: available_names,
-          active_palette: nil
-        )
+        |> assign(:active_palette, nil)
     end
   end
 
@@ -265,14 +274,14 @@ defmodule FengmoWeb.SwatchesLive do
     end
   end
 
-  defp build_form(source, name) do
-    to_form(%{"source" => source, "name" => name}, as: :swatches)
+  defp build_form(name) do
+    to_form(%{"name" => name}, as: :swatches)
   end
 
-  defp render_swatches(nil, _theme), do: {nil, nil}
+  defp render_swatches(nil), do: {nil, nil}
 
-  defp render_swatches(%BlendendPalette{} = palette, theme) do
-    case Fengmo.Swatches.render(palette, theme: theme) do
+  defp render_swatches(%BlendendPalette{} = palette) do
+    case Fengmo.Swatches.render(palette) do
       {:ok, base64} -> {base64, nil}
       {:error, reason} -> {nil, inspect(reason)}
     end

@@ -20,19 +20,11 @@
           <div class="card-header">
             <h2>Controls</h2>
             <span class="badge">
-              {length(@sources)} sources · {length(@available_names)} schemes
+              {length(@available_names)} {if @theme == :dark, do: "dark", else: "light"} schemes
             </span>
           </div>
 
           <.form for={@form} id="swatches-form" phx-change="change" class="swatch-controls-form">
-            <.input
-              field={@form[:source]}
-              id="swatches-source"
-              label="Source"
-              type="select"
-              options={@sources}
-              class="swatch-select"
-            />
             <.input
               field={@form[:name]}
               id="swatches-name"
@@ -97,7 +89,7 @@
           <div class="card-header">
             <h2>Preview</h2>
             <%= if @active_palette do %>
-              <span class="badge">{@selected_source}:{@active_palette.name}</span>
+              <span class="badge">{@active_palette.name}</span>
             <% end %>
           </div>
 
@@ -111,7 +103,7 @@
               <div class="empty-state">
                 <p>No swatch rendered yet</p>
                 <p class="hint-text">
-                  {if @error, do: @error, else: "Select a source and palette to render."}
+                  {if @error, do: @error, else: "Select a palette to render."}
                 </p>
               </div>
             <% end %>

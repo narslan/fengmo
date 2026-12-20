@@ -281,7 +281,7 @@ defmodule FengmoWeb.CharacterLive do
     |> Enum.with_index()
     |> Enum.map(fn {comp, idx} ->
       ink = Enum.at(inks, rem(idx, ink_count))
-      Map.put(comp, :ink_rgb, ink)
+      Map.put(comp, :stroke_color, ink)
     end)
   end
 
@@ -312,16 +312,8 @@ defmodule FengmoWeb.CharacterLive do
 
   defp resolve_render_palette(socket) do
     case socket.assigns[:active_palette] do
-      %BlendendPalette{} = p -> BlendendPalette.adapt_to_theme(p, socket.assigns.theme)
+      %BlendendPalette{} = p -> p
       nil -> socket.assigns.theme
-    end
-  end
-
-  defp resolve_primary_ink(socket) do
-    case resolve_render_palette(socket) do
-      %BlendendPalette{colors: [first | _]} -> first
-      %BlendendPalette{stroke: stroke} when is_binary(stroke) -> stroke
-      _ -> nil
     end
   end
 
@@ -339,14 +331,6 @@ defmodule FengmoWeb.CharacterLive do
     char_info = socket.assigns.char_info
     components = socket.assigns.decomposition_components
     render_palette = resolve_render_palette(socket)
-    primary_ink = resolve_primary_ink(socket)
-
-    base_render_opts =
-      if primary_ink do
-        [palette: render_palette, ink_color: primary_ink]
-      else
-        [palette: render_palette]
-      end
 
     {:ok, _pid} =
       Task.start(fn ->
@@ -374,7 +358,7 @@ defmodule FengmoWeb.CharacterLive do
 
         result =
           try do
-            Renderer.render(code, Keyword.put(base_render_opts, :strokes, strokes))
+            Renderer.render(code, strokes: strokes, palette: render_palette)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
@@ -382,7 +366,7 @@ defmodule FengmoWeb.CharacterLive do
 
         stroke_steps =
           if strokes != [] do
-            case Renderer.render_consecutive_strokes(strokes, base_render_opts) do
+            case Renderer.render_consecutive_strokes(strokes, palette: render_palette) do
               {:ok, steps} -> steps
               _ -> []
             end
@@ -397,7 +381,8 @@ defmodule FengmoWeb.CharacterLive do
                      size: 96,
                      padding: 8,
                      palette: render_palette,
-                     ink_color: comp.ink_rgb
+                     stroke_color: comp.stroke_color,
+                     ink_color: comp.stroke_color
                    ) do
                 {:ok, b64} -> b64
                 _ -> nil
@@ -409,7 +394,7 @@ defmodule FengmoWeb.CharacterLive do
         ancient_scripts =
           try do
             candidates = Dictionary.glyph_candidates(code)
-            Renderer.render_ancient_script(candidates, base_render_opts)
+            Renderer.render_ancient_script(candidates, palette: render_palette)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}

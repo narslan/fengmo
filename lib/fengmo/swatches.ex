@@ -9,7 +9,6 @@ defmodule Fengmo.Swatches do
   alias Fengmo.Dictionary
   alias Fengmo.Renderer
 
-  # Default sample character ("永", Yǒng — the classic Eight Principles of Yong)
   @default_sample_glyph "永"
   @fallback_strokes [
     "M 472 790 Q 515 765 552 720 Q 565 705 552 692 Q 535 678 518 702 Q 485 745 458 775 Q 448 788 472 790 Z",
@@ -22,45 +21,24 @@ defmodule Fengmo.Swatches do
   @doc """
   Renders a side-by-side preview of the palette applied to:
     1. A Tianzige calligraphy canvas (`永`)
-    2. Sample stroke-order steps tinted with the palette's colors
-
-  Options:
-    * `:glyph` - sample character to render (default `"永"`)
-    * `:theme` - `:light` or `:dark` (if provided, adapts polarity; otherwise uses the palette's own colors directly)
+    2. Sample stroke-order steps tinted with the palette's semantic colors
   """
   @spec render(BlendendPalette.t(), keyword()) :: {:ok, String.t()} | {:error, term()}
   def render(%BlendendPalette{} = palette, opts \\ []) do
     glyph = Keyword.get(opts, :glyph, @default_sample_glyph)
-
-    effective_palette =
-      case Keyword.get(opts, :theme) do
-        theme when theme in [:light, :dark] -> BlendendPalette.adapt_to_theme(palette, theme)
-        _ -> palette
-      end
-
     strokes = load_sample_strokes(glyph)
-    primary_ink = primary_ink_color(effective_palette)
-
-    canvas_opts =
-      if primary_ink do
-        [size: 280, padding: 14, palette: effective_palette, ink_color: primary_ink]
-      else
-        [size: 280, padding: 14, palette: effective_palette]
-      end
-
     step_strokes = Enum.take(strokes, 4)
 
-    with {:ok, main_b64} <- Renderer.render(glyph, Keyword.put(canvas_opts, :strokes, strokes)),
+    with {:ok, main_b64} <-
+           Renderer.render(glyph, strokes: strokes, size: 280, padding: 14, palette: palette),
          {:ok, steps} <-
            Renderer.render_consecutive_strokes(
              step_strokes,
              size: 132,
              padding: 10,
-             palette: effective_palette,
-             ink_color: primary_ink || effective_palette.stroke,
-             active_color: active_stroke_color(effective_palette)
+             palette: palette
            ) do
-      compose_preview(main_b64, steps, effective_palette)
+      compose_preview(main_b64, steps, palette)
     end
   end
 
@@ -70,23 +48,25 @@ defmodule Fengmo.Swatches do
     bg = resolve_bg_color(palette)
 
     try do
-      with {:ok, main_img} <- decode_png(main_b64),
-           {:ok, step_imgs} <- decode_step_pngs(steps) do
-        draw width, height do
-          clear(fill: bg)
+      main_img = main_b64 |> Base.decode64!() |> Blendend.Image.from_data!()
 
-          # Left: 280×280 Tianzige Canvas preview
-          draw_png(main_img, 16, 16)
+      step_imgs =
+        Enum.map(steps, fn %{image_base64: b64} ->
+          b64 |> Base.decode64!() |> Blendend.Image.from_data!()
+        end)
 
-          # Right: 2×2 grid of sample stroke steps (132×132 each, 12px gap)
-          Enum.each(Enum.with_index(step_imgs), fn {step_img, idx} ->
-            col = rem(idx, 2)
-            row = div(idx, 2)
-            sx = 312 + col * 144
-            sy = 16 + row * 144
-            draw_png(step_img, sx, sy)
-          end)
-        end
+      draw width, height do
+        clear(fill: bg)
+
+        draw_png(main_img, 16, 16)
+
+        Enum.each(Enum.with_index(step_imgs), fn {step_img, idx} ->
+          col = rem(idx, 2)
+          row = div(idx, 2)
+          sx = 312 + col * 144
+          sy = 16 + row * 144
+          draw_png(step_img, sx, sy)
+        end)
       end
     catch
       kind, reason ->
@@ -99,28 +79,6 @@ defmodule Fengmo.Swatches do
     Blendend.Canvas.blit_image!(c, img, x * 1.0, y * 1.0)
   end
 
-  defp decode_png(base64) do
-    with {:ok, bin} <- Base.decode64(base64) do
-      Blendend.Image.from_data(bin)
-    else
-      :error -> {:error, :invalid_base64}
-    end
-  end
-
-  defp decode_step_pngs(steps) do
-    steps
-    |> Enum.reduce_while({:ok, []}, fn %{image_base64: b64}, {:ok, acc} ->
-      case decode_png(b64) do
-        {:ok, img} -> {:cont, {:ok, [img | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, imgs} -> {:ok, Enum.reverse(imgs)}
-      err -> err
-    end
-  end
-
   defp load_sample_strokes(glyph) do
     case Dictionary.get_character(glyph) do
       %{strokes: [_ | _] = strokes} -> strokes
@@ -128,16 +86,8 @@ defmodule Fengmo.Swatches do
     end
   end
 
-  defp primary_ink_color(%BlendendPalette{colors: [first | _]}), do: first
-  defp primary_ink_color(%BlendendPalette{stroke: stroke}) when is_binary(stroke), do: stroke
-  defp primary_ink_color(_), do: nil
-
-  defp active_stroke_color(%BlendendPalette{colors: [_first, second | _]}), do: second
-  defp active_stroke_color(%BlendendPalette{colors: [first | _]}), do: first
-  defp active_stroke_color(%BlendendPalette{stroke: stroke}) when is_binary(stroke), do: stroke
-  defp active_stroke_color(_), do: "#d72638"
-
   defp resolve_bg_color(%BlendendPalette{background: "#" <> _ = hex}), do: parse_hex_rgb(hex)
+  defp resolve_bg_color(%BlendendPalette{theme: :dark}), do: rgb(38, 35, 32)
   defp resolve_bg_color(_), do: rgb(250, 248, 245)
 
   defp parse_hex_rgb("#" <> <<r::binary-size(2), g::binary-size(2), b::binary-size(2)>>) do
