@@ -124,7 +124,6 @@ body {
   width: 100%;
   max-width: min(1440px, 94vw);
   margin: 0 auto;
-
 }
 
 .studio-header {
@@ -186,7 +185,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.2rem;
+  font-size: 1.2rem;
 
   & .history-items {
     display: flex;
@@ -205,7 +204,7 @@ body {
   & .history-pill {
     padding: 0.15rem 0.55rem;
     font-family: var(--font-cjk);
-    font-size: 0.2rem;
+    font-size: 1.9rem;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     border-radius: 999px;
@@ -217,9 +216,6 @@ body {
       color: var(--accent-seal);
     }
   }
-
-  
-
 }
 
 .btn-ghost {
@@ -734,7 +730,9 @@ body {
 
 .char-stroke-link {
   font-family: var(--font-cjk);
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
     border-color: var(--accent-seal);
