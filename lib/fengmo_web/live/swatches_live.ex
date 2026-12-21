@@ -26,6 +26,7 @@ defmodule FengmoWeb.SwatchesLive do
       socket
       |> assign(:code, nil)
       |> assign(:theme, theme)
+      |> assign(:theme_synced?, false)
       |> assign(:form, build_form(default_name))
       |> assign(:image_base64, nil)
       |> assign(:swatches_history, initial_history)
@@ -99,10 +100,20 @@ defmodule FengmoWeb.SwatchesLive do
 
     with id when is_binary(id) <- qualified,
          [@curated_source, name] <- String.split(id, ":", parts: 2),
-         {:ok, palette} <- BlendendPalette.fetch(@curated_source, name),
-         true <- palette.theme == socket.assigns.theme,
-         true <- name in socket.assigns.available_names do
-      {:noreply, apply_palette_selection(socket, name, record_history?: false)}
+         {:ok, palette} <- BlendendPalette.fetch(@curated_source, name) do
+      palette_theme = BlendendPalette.polarity(palette)
+
+      cond do
+        not socket.assigns.theme_synced? ->
+          socket = switch_catalog_theme(socket, palette_theme)
+          {:noreply, apply_palette_selection(socket, name, record_history?: false)}
+
+        palette_theme == socket.assigns.theme and name in socket.assigns.available_names ->
+          {:noreply, apply_palette_selection(socket, name, record_history?: false)}
+
+        true ->
+          {:noreply, socket}
+      end
     else
       _ -> {:noreply, socket}
     end
@@ -131,14 +142,41 @@ defmodule FengmoWeb.SwatchesLive do
   @impl true
   def handle_event("theme-changed", %{"theme" => theme}, socket) do
     theme_atom = if theme == "dark", do: :dark, else: :light
+    first_sync? = not socket.assigns.theme_synced?
+    theme_changed? = socket.assigns.theme != theme_atom
 
-    if socket.assigns.theme == theme_atom do
-      {:noreply, socket}
-    else
-      socket = switch_catalog_theme(socket, theme_atom)
-      {_names, default_name} = load_theme_palettes(theme_atom)
+    socket =
+      socket
+      |> assign(:theme, theme_atom)
+      |> assign(:theme_synced?, true)
 
-      {:noreply, apply_palette_selection(socket, default_name, record_history?: false)}
+    cond do
+      not theme_changed? and not first_sync? ->
+        {:noreply, socket}
+
+      first_sync? and is_binary(socket.assigns.active_canvas_palette) ->
+        # Preserve an already-synced active palette if it matches this theme
+        case BlendendPalette.fetch(socket.assigns.active_canvas_palette) do
+          {:ok, %{name: name} = palette} ->
+            if BlendendPalette.polarity(palette) == theme_atom do
+              socket = switch_catalog_theme(socket, theme_atom)
+              {:noreply, apply_palette_selection(socket, name, record_history?: false)}
+            else
+              socket = switch_catalog_theme(socket, theme_atom)
+              {_names, default_name} = load_theme_palettes(theme_atom)
+              {:noreply, apply_palette_selection(socket, default_name, record_history?: false)}
+            end
+
+          _ ->
+            socket = switch_catalog_theme(socket, theme_atom)
+            {_names, default_name} = load_theme_palettes(theme_atom)
+            {:noreply, apply_palette_selection(socket, default_name, record_history?: false)}
+        end
+
+      true ->
+        socket = switch_catalog_theme(socket, theme_atom)
+        {_names, default_name} = load_theme_palettes(theme_atom)
+        {:noreply, apply_palette_selection(socket, default_name, record_history?: false)}
     end
   end
 
@@ -207,7 +245,8 @@ defmodule FengmoWeb.SwatchesLive do
       |> push_event("sync-history", %{key: @swatches_history_key, history: merged})
 
     socket =
-      with qualified when is_binary(qualified) <- matching_last,
+      with nil <- socket.assigns.active_canvas_palette,
+           qualified when is_binary(qualified) <- matching_last,
            [@curated_source, name] <- String.split(qualified, ":", parts: 2),
            true <- name in socket.assigns.available_names do
         apply_palette_selection(socket, name, record_history?: false)

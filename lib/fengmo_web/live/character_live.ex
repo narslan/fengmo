@@ -41,6 +41,7 @@ defmodule FengmoWeb.CharacterLive do
       |> assign(:render_ref, nil)
       |> assign(:pending_render_code, nil)
       |> assign(:theme, :light)
+      |> assign(:theme_synced?, false)
       |> assign(:active_palette, nil)
       |> load_character_data(initial_glyph)
 
@@ -110,28 +111,55 @@ defmodule FengmoWeb.CharacterLive do
   @impl true
   def handle_event("theme-changed", %{"theme" => theme_str}, socket) do
     theme = if theme_str == "dark", do: :dark, else: :light
+    first_sync? = not socket.assigns.theme_synced?
 
-    cond do
-      socket.assigns.theme == theme ->
-        {:noreply, socket}
+    {next_palette, qualified} =
+      case socket.assigns.active_palette do
+        %BlendendPalette{} = p ->
+          if BlendendPalette.polarity(p) == theme do
+            {p, nil}
+          else
+            fallback_palette_for_theme(theme)
+          end
 
-      socket.assigns.code == "" ->
-        {:noreply, assign(socket, :theme, theme)}
+        nil ->
+          {nil, nil}
+      end
 
-      true ->
-        socket =
+    palette_changed? = next_palette != socket.assigns.active_palette
+    theme_changed? = theme != socket.assigns.theme
+
+    socket =
+      socket
+      |> assign(:theme, theme)
+      |> assign(:theme_synced?, true)
+
+    if not theme_changed? and not palette_changed? and not first_sync? do
+      {:noreply, socket}
+    else
+      socket =
+        socket
+        |> assign(:active_palette, next_palette)
+        |> refresh_component_colors()
+
+      socket =
+        if qualified do
+          push_event(socket, "set-active-palette", %{palette: qualified})
+        else
           socket
-          |> assign(:theme, theme)
-          |> refresh_component_colors()
-          |> request_render(socket.assigns.code)
+        end
 
+      if socket.assigns.code == "" do
         {:noreply, socket}
+      else
+        {:noreply, request_render(socket, socket.assigns.code)}
+      end
     end
   end
 
   @impl true
   def handle_event("palette-changed", %{"palette" => qualified}, socket) do
-    palette =
+    fetched =
       with id when is_binary(id) and id != "" <- qualified,
            {:ok, %BlendendPalette{} = p} <- BlendendPalette.fetch(id) do
         p
@@ -139,19 +167,37 @@ defmodule FengmoWeb.CharacterLive do
         _ -> nil
       end
 
+    # Only harmonize against @theme after the client has synced its real theme,
+    # otherwise adopt the palette's own theme during initial mount.
+    {effective_theme, palette} =
+      case fetched do
+        %BlendendPalette{} = p ->
+          if socket.assigns.theme_synced? and BlendendPalette.polarity(p) != socket.assigns.theme do
+            {fallback, _} = fallback_palette_for_theme(socket.assigns.theme)
+            {socket.assigns.theme, fallback}
+          else
+            {BlendendPalette.polarity(p), p}
+          end
+
+        nil ->
+          {socket.assigns.theme, nil}
+      end
+
     cond do
-      socket.assigns.active_palette == palette ->
+      socket.assigns.active_palette == palette and socket.assigns.theme == effective_theme ->
         {:noreply, socket}
 
       socket.assigns.code == "" ->
         {:noreply,
          socket
+         |> assign(:theme, effective_theme)
          |> assign(:active_palette, palette)
          |> refresh_component_colors()}
 
       true ->
         socket =
           socket
+          |> assign(:theme, effective_theme)
           |> assign(:active_palette, palette)
           |> refresh_component_colors()
           |> request_render(socket.assigns.code)
@@ -177,6 +223,20 @@ defmodule FengmoWeb.CharacterLive do
     code = socket.assigns.code
     target = if code == "", do: "一", else: code
     {:noreply, request_render(socket, target)}
+  end
+
+  defp fallback_palette_for_theme(:dark) do
+    case BlendendPalette.fetch("fengmo", "ink_stone") do
+      {:ok, %BlendendPalette{} = p} -> {p, "fengmo:ink_stone"}
+      _ -> {nil, nil}
+    end
+  end
+
+  defp fallback_palette_for_theme(:light) do
+    case BlendendPalette.fetch("fengmo", "xuan_paper") do
+      {:ok, %BlendendPalette{} = p} -> {p, "fengmo:xuan_paper"}
+      _ -> {nil, nil}
+    end
   end
 
   defp restore_character_history(socket, saved) do

@@ -1,6 +1,4 @@
-// Include phoenix_html to handle method=PUT/DELETE in forms and buttons.
 import "phoenix_html";
-// Establish Phoenix Socket and LiveView configuration.
 import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import { hooks as colocatedHooks } from "phoenix-colocated/fengmo";
@@ -10,28 +8,27 @@ const PALETTE_STORAGE_KEY = "fengmo_active_palette";
 
 const SearchHistory = {
   historyKey() {
-    return this.el.dataset.historyKey || "fengmo_search_history";
+    return this.el.dataset.historyKey || "fengmo_character_history";
   },
-  syncFromStorage() {
+  mounted() {
     const key = this.historyKey();
     const saved = JSON.parse(localStorage.getItem(key) || "[]");
     this.pushEvent("restore-history", { key, history: saved });
-  },
-  syncPaletteFromStorage() {
-    const palette = localStorage.getItem(PALETTE_STORAGE_KEY) || null;
-    this.pushEvent("palette-changed", { palette });
-  },
-  mounted() {
-    this.syncFromStorage();
-    this.syncPaletteFromStorage();
 
-    // Listen for history updates from the server (scoped by key)
-    this.handleEvent("sync-history", ({ key, history }) => {
-      const targetKey = key || this.historyKey();
-      localStorage.setItem(targetKey, JSON.stringify(history));
+    const effectiveTheme =
+      typeof window.getEffectiveTheme === "function"
+        ? window.getEffectiveTheme()
+        : document.documentElement.dataset.theme || "light";
+
+    this.pushEvent("theme-changed", { theme: effectiveTheme });
+
+    const activePalette = localStorage.getItem(PALETTE_STORAGE_KEY);
+    this.pushEvent("palette-changed", { palette: activePalette });
+
+    this.handleEvent("sync-history", ({ key: eventKey, history }) => {
+      localStorage.setItem(eventKey || key, JSON.stringify(history));
     });
 
-    // Listen for active rendering palette updates from SwatchesLive
     this.handleEvent("set-active-palette", ({ palette }) => {
       if (palette) {
         localStorage.setItem(PALETTE_STORAGE_KEY, palette);
@@ -43,27 +40,19 @@ const SearchHistory = {
       );
     });
 
-    this.pushEvent("theme-changed", { theme: window.getEffectiveTheme() });
+    this._onPaletteChanged = (e) => {
+      this.pushEvent("palette-changed", { palette: e.detail.palette });
+    };
+    window.addEventListener("fengmo:palette-changed", this._onPaletteChanged);
 
     this._onThemeChanged = (e) => {
       this.pushEvent("theme-changed", { theme: e.detail.theme });
     };
     window.addEventListener("fengmo:theme-changed", this._onThemeChanged);
-
-    this._onPaletteChanged = (e) => {
-      this.pushEvent("palette-changed", { palette: e.detail.palette });
-    };
-    window.addEventListener("fengmo:palette-changed", this._onPaletteChanged);
-  },
-  updated() {
-    if (this._lastKey && this._lastKey !== this.historyKey()) {
-      this.syncFromStorage();
-    }
-    this._lastKey = this.historyKey();
   },
   destroyed() {
-    window.removeEventListener("fengmo:theme-changed", this._onThemeChanged);
     window.removeEventListener("fengmo:palette-changed", this._onPaletteChanged);
+    window.removeEventListener("fengmo:theme-changed", this._onThemeChanged);
   },
 };
 
@@ -82,33 +71,3 @@ window.addEventListener("phx:page-loading-stop", (_info) => topbar.hide());
 
 liveSocket.connect();
 window.liveSocket = liveSocket;
-
-if (process.env.NODE_ENV === "development") {
-  window.addEventListener(
-    "phx:live_reload:attached",
-    ({ detail: reloader }) => {
-      reloader.enableServerLogs();
-
-      let keyDown;
-      window.addEventListener("keydown", (e) => (keyDown = e.key));
-      window.addEventListener("keyup", (_e) => (keyDown = null));
-      window.addEventListener(
-        "click",
-        (e) => {
-          if (keyDown === "c") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            reloader.openEditorAtCaller(e.target);
-          } else if (keyDown === "d") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            reloader.openEditorAtDef(e.target);
-          }
-        },
-        true,
-      );
-
-      window.liveReloader = reloader;
-    },
-  );
-}
