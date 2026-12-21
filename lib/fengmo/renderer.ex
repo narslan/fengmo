@@ -394,7 +394,10 @@ defmodule Fengmo.Renderer do
         draw size, size do
           clear(fill: colors.bg)
           draw_tianzige_grid(size, padding, colors)
-          BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph, fill: colors.ink)
+
+          BlendendText.draw_text(fonts, round(size * 0.2), round(size * 0.73), glyph,
+            fill: colors.ink
+          )
         end
         |> handle_draw_result()
       end)

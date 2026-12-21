@@ -5,7 +5,7 @@ defmodule Fengmo.MixProject do
     [
       app: :fengmo,
       version: "0.2.0",
-      elixir: "~> 1.17",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -54,7 +54,7 @@ defmodule Fengmo.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:blendend, "~> 0.4"},
+      {:blendend, "~> 0.4.3"},
       {:blendend_font, github: "narslan/blendend_font"},
       {:blendend_palette, github: "narslan/blendend_palette"}
     ]

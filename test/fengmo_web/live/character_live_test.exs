@@ -15,6 +15,7 @@ defmodule FengmoWeb.CharacterLiveTest do
       })
 
       assert has_element?(view, "#character-code[value='学']")
+
       assert_push_event(view, "sync-history", %{
         key: "fengmo_character_history",
         history: ["学", "好", "一"]
@@ -54,7 +55,9 @@ defmodule FengmoWeb.CharacterLiveTest do
       refute_push_event(view, "set-active-palette", %{palette: "fengmo:xuan_paper"})
     end
 
-    test "switches active palette to matching theme fallback when user toggles theme", %{conn: conn} do
+    test "switches active palette to matching theme fallback when user toggles theme", %{
+      conn: conn
+    } do
       {:ok, view, _html} = live(conn, ~p"/character")
 
       render_hook(view, "theme-changed", %{"theme" => "light"})

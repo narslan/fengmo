@@ -26,7 +26,9 @@ defmodule FengmoWeb.SwatchesLiveTest do
       assert has_element?(view, "#swatches-name option[selected][value='xuan_paper']")
     end
 
-    test "preserves stored dark palette when opening /swatches directly in dark mode", %{conn: conn} do
+    test "preserves stored dark palette when opening /swatches directly in dark mode", %{
+      conn: conn
+    } do
       {:ok, view, _html} = live(conn, ~p"/swatches")
 
       render_hook(view, "palette-changed", %{"palette" => "fengmo:midnight_indigo"})
@@ -37,7 +39,9 @@ defmodule FengmoWeb.SwatchesLiveTest do
   end
 
   describe "palette selection, history badges, and global activation" do
-    test "selecting a palette updates form, renders badge history, and applies globally", %{conn: conn} do
+    test "selecting a palette updates form, renders badge history, and applies globally", %{
+      conn: conn
+    } do
       {:ok, view, _html} = live(conn, ~p"/swatches")
 
       view
@@ -77,6 +81,7 @@ defmodule FengmoWeb.SwatchesLiveTest do
       })
 
       assert has_element?(view, "#swatches-name option[selected][value='tsu_indigo']")
+
       assert_push_event(view, "sync-history", %{
         key: "fengmo_swatches_history",
         history: [
