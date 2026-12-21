@@ -1,24 +1,23 @@
 defmodule FengmoWeb.StudioComponents do
   @moduledoc """
-  Shared header, tab navigation, theme switcher, search form, and inline history bar
+  Shared header, tab navigation, theme switcher, search form, and history bar
   components across Characters, Dictionary, and Swatches views.
   """
   use FengmoWeb, :html
 
-  @character_history_key "fengmo_character_history"
-  @dictionary_history_key "fengmo_dictionary_history"
-  @swatches_history_key "fengmo_swatches_history"
-
   attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches]
   attr :query, :string, default: nil
   attr :history_key, :string, default: nil
+  attr :title, :string, default: "fèngmò (凤墨 / 鳳墨)"
+  attr :subtitle, :string, default: "fèngmò • Chinese Character Interface"
+  attr :description, :string, default: nil
 
   slot :history_bar
   slot :inner_block
 
   def studio_header(assigns) do
     resolved_history_key =
-      assigns.history_key || history_key_for_tab(assigns.active_tab)
+      assigns.history_key || default_history_key(assigns.active_tab)
 
     assigns = assign(assigns, :resolved_history_key, resolved_history_key)
 
@@ -41,8 +40,7 @@ defmodule FengmoWeb.StudioComponents do
               class="tab-link"
               aria-current={@active_tab == :character && "page"}
             >
-              <.icon name="hero-pencil-square" class="icon-sm" />
-              <span>Characters (字形 • Strokes)</span>
+              <span>Characters</span>
             </.link>
 
             <.link
@@ -50,8 +48,7 @@ defmodule FengmoWeb.StudioComponents do
               class="tab-link"
               aria-current={@active_tab == :dictionary && "page"}
             >
-              <.icon name="hero-book-open" class="icon-sm" />
-              <span>Dictionary (词典 • Definitions)</span>
+              <span>Dictionary</span>
             </.link>
 
             <.link
@@ -59,8 +56,7 @@ defmodule FengmoWeb.StudioComponents do
               class="tab-link"
               aria-current={@active_tab == :swatches && "page"}
             >
-              <.icon name="hero-swatch" class="icon-sm" />
-              <span>Swatches (色板 • Palettes)</span>
+              <span>Swatches</span>
             </.link>
           </nav>
 
@@ -112,29 +108,27 @@ defmodule FengmoWeb.StudioComponents do
   attr :history, :list, required: true
   attr :active, :string, required: true
   attr :single_char_only, :boolean, default: false
-  attr :max_items, :integer, default: 6
+  attr :limit, :integer, default: 8
 
   def search_history_bar(assigns) do
-    base_history =
-      assigns.history
-      |> Enum.filter(&is_binary/1)
-      |> Enum.reject(&String.contains?(&1, ":"))
-
     visible_history =
-      if assigns.single_char_only do
-        base_history
-        |> Enum.filter(fn item ->
-          String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
-        end)
-        |> Enum.take(assigns.max_items)
-      else
-        Enum.take(base_history, assigns.max_items)
-      end
+      assigns.history
+      |> Enum.reject(&String.contains?(&1, ":"))
+      |> then(fn items ->
+        if assigns.single_char_only do
+          Enum.filter(items, fn item ->
+            String.length(item) == 1 and Regex.match?(~r/\p{Han}/u, item)
+          end)
+        else
+          items
+        end
+      end)
+      |> Enum.take(assigns.limit)
 
     assigns = assign(assigns, :visible_history, visible_history)
 
     ~H"""
-    <%= if length(@visible_history) > 1 do %>
+    <%= if @visible_history != [] do %>
       <div class="history-bar">
         <div class="history-items">
           <span class="history-label" title="Recent history">
@@ -145,7 +139,7 @@ defmodule FengmoWeb.StudioComponents do
               type="button"
               phx-click="select-glyph"
               phx-value-glyph={h}
-              class="history-pill history-text-pill"
+              class={["history-pill", !@single_char_only && "history-text-pill"]}
               aria-pressed={h == @active}
               title={h}
             >
@@ -161,42 +155,42 @@ defmodule FengmoWeb.StudioComponents do
   attr :swatches_history, :list, required: true
   attr :badges, :map, default: %{}
   attr :active, :string, default: nil
-  attr :max_items, :integer, default: 5
+  attr :limit, :integer, default: 5
 
   def swatches_history(assigns) do
     visible_swatches =
       assigns.swatches_history
-      |> Enum.filter(&(is_binary(&1) and String.contains?(&1, ":")))
-      |> Enum.take(assigns.max_items)
+      |> Enum.filter(&String.contains?(&1, ":"))
+      |> Enum.take(assigns.limit)
 
     assigns = assign(assigns, :visible_swatches, visible_swatches)
 
     ~H"""
-    <%= if length(@visible_swatches) > 1 do %>
+    <%= if @visible_swatches != [] do %>
       <div class="history-bar">
         <div class="history-items">
           <span class="history-label" title="Recent palettes">
             <.icon name="hero-clock" class="icon-xs" />
           </span>
           <%= for h <- @visible_swatches do %>
+            <% badge_b64 = Map.get(@badges, h) %>
             <button
               type="button"
               phx-click="select-swatch"
               phx-value-swatch={h}
-              class="history-pill swatch-badge-pill"
+              class={["history-pill", badge_b64 && "swatch-badge-pill"]}
               aria-pressed={h == @active}
               title={h}
             >
-              <%= if b64 = Map.get(@badges, h) do %>
+              <%= if badge_b64 do %>
                 <img
-                  src={"data:image/png;base64," <> b64}
+                  src={"data:image/png;base64," <> badge_b64}
                   alt={h}
                   width="64"
                   height="18"
-                  style="display:block;border-radius:4px;"
                 />
               <% else %>
-                <span>{h}</span>
+                {h}
               <% end %>
             </button>
           <% end %>
@@ -236,14 +230,6 @@ defmodule FengmoWeb.StudioComponents do
     """
   end
 
-  def character_history_key, do: @character_history_key
-  def dictionary_history_key, do: @dictionary_history_key
-  def swatches_history_key, do: @swatches_history_key
-
-  defp history_key_for_tab(:character), do: @character_history_key
-  defp history_key_for_tab(:dictionary), do: @dictionary_history_key
-  defp history_key_for_tab(:swatches), do: @swatches_history_key
-
   @doc """
   Prepends a non-empty term to navigation history, deduplicating and capping at `limit` items.
   """
@@ -260,34 +246,30 @@ defmodule FengmoWeb.StudioComponents do
   end
 
   @doc """
-  Updates `:history` in socket assigns and syncs it to the tab's dedicated localStorage key.
+  Updates `:history` in socket assigns and syncs it to browser localStorage under `key`.
   """
   def record_history(socket, term, opts \\ []) when is_binary(term) do
-    key = Keyword.get(opts, :key, @character_history_key)
+    key = Keyword.get(opts, :key, default_history_key(socket.assigns[:active_tab]))
     limit = Keyword.get(opts, :limit, 8)
     history = push_history(socket.assigns.history, term, limit)
     socket = Phoenix.Component.assign(socket, :history, history)
 
     if socket.assigns[:history_restored?] do
-      Phoenix.LiveView.push_event(socket, "sync-history", %{
-        key: key,
-        history: history
-      })
+      Phoenix.LiveView.push_event(socket, "sync-history", %{key: key, history: history})
     else
       socket
     end
   end
 
-  @doc """
-  Updates `:swatches_history` in socket assigns and syncs it to browser localStorage (capped at 5).
-  """
-  def record_swatches_history(socket, qualified_name) when is_binary(qualified_name) do
-    history = push_history(socket.assigns.swatches_history, qualified_name, 5)
+  def record_swatches_history(socket, qualified_name, opts \\ [])
+      when is_binary(qualified_name) do
+    limit = Keyword.get(opts, :limit, 5)
+    history = push_history(socket.assigns.swatches_history, qualified_name, limit)
     socket = Phoenix.Component.assign(socket, :swatches_history, history)
 
     if socket.assigns[:history_restored?] do
       Phoenix.LiveView.push_event(socket, "sync-history", %{
-        key: @swatches_history_key,
+        key: "fengmo_swatches_history",
         history: history
       })
     else
@@ -295,13 +277,11 @@ defmodule FengmoWeb.StudioComponents do
     end
   end
 
+  defp default_history_key(:swatches), do: "fengmo_swatches_history"
+  defp default_history_key(:dictionary), do: "fengmo_dictionary_history"
+  defp default_history_key(_), do: "fengmo_character_history"
+
   defp tab_path("/character", _query, _active_tab), do: "/character"
   defp tab_path("/dictionary", _query, _active_tab), do: "/dictionary"
-
-  defp tab_path(base, query, _active_tab) when is_binary(query) do
-    trimmed = String.trim(query)
-    if trimmed == "", do: base, else: "#{base}?#{URI.encode_query(q: trimmed)}"
-  end
-
   defp tab_path(base, _query, _active_tab), do: base
 end
