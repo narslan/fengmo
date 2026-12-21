@@ -4,7 +4,7 @@ defmodule Fengmo.MixProject do
   def project do
     [
       app: :fengmo,
-      version: "0.2.0",
+      version: "0.3.0",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -68,7 +68,14 @@ defmodule Fengmo.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      setup: ["deps.get", "fengmo.fetch_assets", "ecto.migrate", "assets.setup", "assets.build"],
+      setup: [
+        "deps.get",
+        "fengmo.fetch_assets",
+        "ecto.migrate",
+        "fengmo.index_audio",
+        "assets.setup",
+        "assets.build"
+      ],
       "ecto.setup": ["ecto.create", "ecto.migrate"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],

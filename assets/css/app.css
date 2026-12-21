@@ -112,6 +112,16 @@ body {
   animation: spin 0.9s linear infinite;
 }
 
+@keyframes pulse-audio {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
 /* ==========================================================================
    4. App Shell, Studio Header, Tabs & History Bar
    ========================================================================== */
@@ -220,7 +230,7 @@ body {
 
   & .history-text-pill {
     font-family: var(--font-cjk), var(--font-sans);
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     max-width: 7.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -355,6 +365,48 @@ body {
   text-decoration: none;
 }
 
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent-seal);
+    color: var(--accent-seal);
+    background: var(--accent-seal-soft);
+  }
+
+  &.is-playing {
+    border-color: var(--accent-seal);
+    color: var(--accent-seal);
+    background: var(--accent-seal-soft);
+
+    & svg {
+      animation: pulse-audio 0.85s ease-in-out infinite;
+    }
+  }
+
+  & .audio-source-tag {
+    font-size: 0.7rem;
+    opacity: 0.85;
+  }
+}
+
 /* ==========================================================================
    7. Character Studio (Tianzige, Strokes, Components, Ancient Scripts)
    ========================================================================== */
@@ -445,6 +497,7 @@ body {
 .chip-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin-top: 0.35rem;
 }
@@ -608,7 +661,7 @@ body {
 .headword-group {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.45rem;
 }
 
@@ -807,4 +860,10 @@ body {
   height: 12px;
   border-radius: 3px;
   border: 1px solid var(--border-color);
+}
+
+.audio-btn .audio-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
 }

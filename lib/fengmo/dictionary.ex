@@ -6,6 +6,7 @@ defmodule Fengmo.Dictionary do
   import Ecto.Query
   alias Fengmo.Character
   alias Fengmo.DictionaryEntry
+  alias Fengmo.Dictionary.AudioEntry
   alias Fengmo.Repo
 
   @doc """
@@ -491,6 +492,41 @@ defmodule Fengmo.Dictionary do
         |> Repo.all()
 
       Enum.uniq([trimmed | trad_variants])
+    end
+  end
+
+  @spec list_audio_for_term(String.t()) :: [AudioEntry.t()]
+  def list_audio_for_term(term) when is_binary(term) do
+    trimmed = String.trim(term)
+
+    if trimmed == "" do
+      []
+    else
+      from(a in AudioEntry,
+        where: a.term == ^trimmed,
+        order_by: [asc: a.source]
+      )
+      |> Repo.all()
+    end
+  end
+
+  @spec list_audio_for_terms([String.t()]) :: %{String.t() => [AudioEntry.t()]}
+  def list_audio_for_terms(terms) when is_list(terms) do
+    clean_terms =
+      terms
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    if clean_terms == [] do
+      %{}
+    else
+      from(a in AudioEntry,
+        where: a.term in ^clean_terms,
+        order_by: [asc: a.source]
+      )
+      |> Repo.all()
+      |> Enum.group_by(& &1.term)
     end
   end
 end

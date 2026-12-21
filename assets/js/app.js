@@ -51,18 +51,60 @@ const SearchHistory = {
     window.addEventListener("fengmo:theme-changed", this._onThemeChanged);
   },
   destroyed() {
-    window.removeEventListener("fengmo:palette-changed", this._onPaletteChanged);
+    window.removeEventListener(
+      "fengmo:palette-changed",
+      this._onPaletteChanged,
+    );
     window.removeEventListener("fengmo:theme-changed", this._onThemeChanged);
   },
 };
 
+// AUDIO PLAYER HOOK START
+let currentAudio = null;
+let currentAudioBtn = null;
+
+const AudioPlayer = {
+  mounted() {
+    this.el.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const src = this.el.dataset.src;
+      if (!src) return;
+
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        if (currentAudioBtn) currentAudioBtn.classList.remove("is-playing");
+      }
+
+      const audio = new Audio(encodeURI(src));
+      currentAudio = audio;
+      currentAudioBtn = this.el;
+      this.el.classList.add("is-playing");
+
+      const cleanup = () => {
+        this.el.classList.remove("is-playing");
+        if (currentAudio === audio) {
+          currentAudio = null;
+          currentAudioBtn = null;
+        }
+      };
+
+      audio.addEventListener("ended", cleanup);
+      audio.addEventListener("error", cleanup);
+      audio.play().catch(cleanup);
+    });
+  },
+};
+// AUDIO PLAYER HOOK END
 const csrfToken = document
   .querySelector("meta[name='csrf-token']")
   .getAttribute("content");
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
-  hooks: { ...colocatedHooks, SearchHistory },
+  hooks: { ...colocatedHooks, SearchHistory, AudioPlayer },
 });
 
 topbar.config({ barColors: { 0: "#29d" }, shadowColor: "rgba(0, 0, 0, .3)" });

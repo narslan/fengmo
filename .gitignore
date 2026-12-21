@@ -42,3 +42,4 @@ priv/repo/*.db*
 priv/hanzi
 priv/fonts
 priv/han_fonts
+priv/sounds

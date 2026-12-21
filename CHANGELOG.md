@@ -1,3 +1,14 @@
+[0.3.0]
+
+Added
+
+• Native Speaker Audio Playback (Audio-CMN): Integrated HSK Mandarin audio recordings via mix fengmo.index_audio (shallow sparse clone of hugolpz/audio-cmn into priv/sounds/audio-cmn), indexed in SQLite (audio_entries with multi-source support), and served statically under /sounds.
+• Interactive Audio Player Widgets: Added StudioComponents.audio_button/1 and the AudioPlayer LiveView hook across Characters Studio, Dictionary definitions, and Compound vocabulary cards.
+
+Changed
+
+• Compact Studio Topbar & Inline SVG Icons: Replaced the large header banner with an inline history bar aligned horizontally alongside concise Characters, Dictionary, and Swatches navigation tabs, and replaced all UI icons with self-contained inline <svg> icons.
+
 [0.2.0]
 
 Added

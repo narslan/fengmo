@@ -1,8 +1,15 @@
 <Layouts.app flash={@flash}>
   <div class="app-shell">
-    <StudioComponents.studio_header active_tab={:dictionary} query={@code}>
+    <StudioComponents.studio_header
+      active_tab={:dictionary}
+      query={@code}
+    >
       <:history_bar>
-        <StudioComponents.search_history_bar history={@history} active={@code} />
+        <StudioComponents.search_history_bar
+          history={@history}
+          active={@code}
+          limit={5}
+        />
       </:history_bar>
 
       <StudioComponents.search_form
@@ -20,7 +27,9 @@
         <section class="card">
           <div class="card-header">
             <h2>
-              <.icon name="hero-book-open" class="icon-sm" />
+              <svg class="icon-sm" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M10.75 16.82A7.462 7.462 0 0 1 15 15.5c.71 0 1.396.098 2.046.282A.75.75 0 0 0 18 15.06v-11a.75.75 0 0 0-.546-.721A9.006 9.006 0 0 0 15 3a8.963 8.963 0 0 0-4.25 1.065V16.82ZM9.25 4.065A8.963 8.963 0 0 0 5 3c-.85 0-1.673.118-2.454.339A.75.75 0 0 0 2 4.06v11a.75.75 0 0 0 .954.721A7.506 7.506 0 0 1 5 15.5c1.579 0 3.042.487 4.25 1.32V4.065Z" />
+              </svg>
               <span>Dictionary Definitions</span>
             </h2>
             <span class="badge">{length(@entries)} matches</span>
@@ -28,12 +37,14 @@
 
           <%= if Enum.empty?(@entries) do %>
             <div class="empty-state">
-              <.icon name="hero-information-circle" class="icon-md" />
               <p>No database entries found for "{@code}".</p>
             </div>
           <% else %>
             <div>
               <%= for entry <- @entries do %>
+                <% entry_audio =
+                     Map.get(@audio_map, entry.simplified) ||
+                       Map.get(@audio_map, entry.traditional) || [] %>
                 <article class="dict-entry">
                   <div class="dict-entry-top">
                     <div class="headword-group">
@@ -61,6 +72,11 @@
                         <span class="trad-bracket">]</span>
                       <% end %>
 
+                      <StudioComponents.audio_button
+                        entries={entry_audio}
+                        id_prefix={"entry-audio-#{entry.id}"}
+                      />
+
                       <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
                       <span class="hint-text">[{entry.pinyin}]</span>
                     </div>
@@ -75,7 +91,10 @@
                           class="badge char-stroke-link"
                           title={"Inspect strokes & ancient scripts for #{char}"}
                         >
-                          <.icon name="hero-pencil-square" class="icon-xs" />
+                          <svg class="icon-xs" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                            <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                          </svg>
                           <span>{char}</span>
                         </.link>
                       <% end %>
@@ -99,7 +118,6 @@
         <section class="card">
           <div class="card-header">
             <h2>
-              <.icon name="hero-queue-list" class="icon-sm" />
               <span>Compounds & Vocabulary</span>
             </h2>
             <span class="hint-text">Click any card to search</span>
@@ -112,18 +130,26 @@
           <% else %>
             <div class="compound-list">
               <%= for compound <- @compounds do %>
-                <button
-                  type="button"
+                <% compound_audio =
+                     Map.get(@audio_map, compound.simplified) ||
+                       Map.get(@audio_map, compound.traditional) || [] %>
+                <div
+                  role="button"
+                  tabindex="0"
                   phx-click="select-glyph"
                   phx-value-glyph={compound.simplified}
                   class="compound-card"
                 >
                   <div class="headword-group">
                     <strong class="compound-headword">{compound.simplified}</strong>
+                    <StudioComponents.audio_button
+                      entries={compound_audio}
+                      id_prefix={"compound-audio-#{compound.id}"}
+                    />
                     <span class="entry-pinyin">{compound.pinyin_marked || compound.pinyin}</span>
                   </div>
                   <p>{Enum.join(compound.definitions, "; ")}</p>
-                </button>
+                </div>
               <% end %>
             </div>
           <% end %>
