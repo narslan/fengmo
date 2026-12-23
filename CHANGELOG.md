@@ -1,3 +1,11 @@
+[0.3.1]
+
+Changed
+• Telemetry logs: Silenced verbose LiveView telemetry logs.
+
+Removed
+• Two files were removed which are remnant of swatch development.
+
 [0.3.0]
 
 Added
