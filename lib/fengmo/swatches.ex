@@ -30,7 +30,12 @@ defmodule Fengmo.Swatches do
     step_strokes = Enum.take(strokes, 4)
 
     with {:ok, main_b64} <-
-           Renderer.render(glyph, strokes: strokes, size: 280, padding: 14, palette: palette),
+           Renderer.render_strokes(
+             strokes,
+             size: 280,
+             padding: 14,
+             palette: palette
+           ),
          {:ok, steps} <-
            Renderer.render_consecutive_strokes(
              step_strokes,

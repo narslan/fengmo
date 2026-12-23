@@ -36,7 +36,6 @@ defmodule FengmoWeb.CharacterLive do
       |> assign(:audio_entries, [])
       |> assign(:error, nil)
       |> assign(:render_ms, nil)
-      |> assign(:render_mode, nil)
       |> assign(:rendering?, false)
       |> assign(:render_ref, nil)
       |> assign(:pending_render_code, nil)
@@ -367,16 +366,9 @@ defmodule FengmoWeb.CharacterLive do
             _ -> []
           end
 
-        render_mode =
-          if strokes != [] and String.length(String.trim(code)) <= 1 do
-            :strokes
-          else
-            :font
-          end
-
         result =
           try do
-            Renderer.render(code, strokes: strokes, palette: render_palette)
+            Renderer.render_strokes(strokes, palette: render_palette)
           catch
             kind, reason ->
               {:error, Exception.format(kind, reason, __STACKTRACE__)}
@@ -426,7 +418,7 @@ defmodule FengmoWeb.CharacterLive do
         send(
           parent,
           {:render_complete, ref, result, stroke_steps, component_icons, ancient_scripts,
-           render_mode, elapsed_ms}
+           elapsed_ms}
         )
       end)
 
@@ -448,7 +440,7 @@ defmodule FengmoWeb.CharacterLive do
   @impl true
   def handle_info(
         {:render_complete, ref, result, stroke_steps, component_icons, ancient_scripts,
-         render_mode, render_ms},
+         render_ms},
         socket
       ) do
     if socket.assigns.render_ref != ref do
@@ -465,7 +457,6 @@ defmodule FengmoWeb.CharacterLive do
         |> assign(:ancient_scripts, ancient_image_base64)
         |> assign(:stroke_steps, stroke_steps)
         |> assign(:component_icons, component_icons)
-        |> assign(:render_mode, render_mode)
         |> assign(:error, error1 || error2)
         |> assign(:render_ms, render_ms)
         |> assign(:rendering?, false)

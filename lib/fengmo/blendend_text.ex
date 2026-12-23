@@ -3,7 +3,7 @@ defmodule Fengmo.BlendendText do
   Script-aware text rendering and font resolution for Blend2D canvases.
 
   Renders Han (Chinese) characters using `FandolKai` and Latin/symbol/numeric runs
-  using `Firamononerdfontpropo`, caching loaded `Blendend.Text.Face` resources in
+  using `Maple Mono`, caching loaded `Blendend.Text.Face` resources in
   `:persistent_term`.
   """
 

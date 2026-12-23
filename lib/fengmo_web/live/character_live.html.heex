@@ -41,11 +41,6 @@
                 id_prefix="char-canvas-audio"
               />
               <%= if @render_ms do %>
-                <%= if @render_mode do %>
-                  <span class="badge">
-                    {if @render_mode == :strokes, do: "SVG Strokes", else: "Font"}
-                  </span>
-                <% end %>
                 <span class="badge">{@render_ms} ms</span>
               <% end %>
             </div>
