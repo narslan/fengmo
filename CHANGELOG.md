@@ -11,7 +11,7 @@
 
 ### Added
 
-- **Tests (`FengmoWeb.CharacterLiveTest`)**: Added end-to-end LiveView rendering tests verifying Tianzige PNG output, cumulative stroke-order cards, ancient script strips, decomposition component icons, and missing-stroke error handling.
+- **Tests (`FengmoWeb.CharacterLiveTest`)**: Added LiveView integration tests verifying Tianzige PNG output, cumulative stroke-order cards, ancient script strips, decomposition component icons, and missing-stroke error handling.
 
 ## [0.3.1] - 2026-12-23
 
