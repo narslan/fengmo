@@ -351,8 +351,9 @@ defmodule Fengmo.Renderer do
 
   @doc """
   Renders a full CC-CEDICT dictionary entry card onto a crisp 2x Blend2D canvas using
-  `Fandol Kai` for Chinese headwords, `Alegreya` (Italic) for tone-marked Pinyin,
-  `Maple Mono` for bracketed numbered Pinyin, and `Alegreya Sans` for numbered senses.
+  `Fandol Kai` (with `LXGW WenKai TC` fallback) for Chinese headwords, `Alegreya` (Italic)
+  for tone-marked Pinyin, `Maple Mono` for bracketed numbered Pinyin, and `Alegreya Sans`
+  with hanging indents for numbered senses.
   """
   @spec render_dictionary_entry_card(map(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def render_dictionary_entry_card(entry, opts \\ []) when is_map(entry) do
@@ -375,37 +376,46 @@ defmodule Fengmo.Renderer do
         _ -> []
       end
 
-    pad_x = 32
-    accent_w = 6
+    pad_x = 24
+    accent_w = 5
     content_x = pad_x + accent_w + 14
     content_w = width - content_x - pad_x
-    header_y = 58
-    divider_y = 80
-    body_start_y = 116
+    header_y = 50
+    divider_y = 69
+    body_start_y = 102
     line_height = 34
-    sense_gap = 6
-    bottom_pad = 26
+    sense_gap = 5
+    bottom_pad = 22
+    indent_w = 34
 
     safe_draw(fn ->
       head_fonts = BlendendText.font_pair(46, latin_family: body_family, latin_style: "Regular")
-      trad_fonts = BlendendText.font_pair(34, latin_family: body_family, latin_style: "Regular")
+      trad_fonts = BlendendText.font_pair(35, latin_family: body_family, latin_style: "Regular")
 
       pinyin_fonts =
         BlendendText.font_pair(30, latin_family: pinyin_family, latin_style: pinyin_style)
 
-      num_fonts = BlendendText.font_pair(22, latin_family: "Maple Mono", latin_style: "Regular")
+      num_fonts = BlendendText.font_pair(21, latin_family: "Maple Mono", latin_style: "Regular")
       body_fonts = BlendendText.font_pair(25, latin_family: body_family, latin_style: "Regular")
 
-      positioned_lines =
+      sense_num_fonts =
+        BlendendText.font_pair(23, latin_family: body_family, latin_style: "Medium")
+
+      positioned_senses =
         raw_defs
         |> Enum.with_index(1)
         |> Enum.reduce({[], body_start_y}, fn {def_text, sense_idx}, {acc, cur_y} ->
-          numbered_text = "#{sense_idx}. #{def_text}"
-          wrapped = BlendendText.wrap_text(body_fonts, numbered_text, content_w, max_lines: 6)
+          wrapped =
+            BlendendText.wrap_text(body_fonts, def_text, content_w - indent_w, max_lines: 6)
+
+          wrapped = if wrapped == [], do: [""], else: wrapped
 
           {next_acc, next_y} =
-            Enum.reduce(wrapped, {acc, cur_y}, fn line_str, {line_acc, y} ->
-              {[{y, line_str} | line_acc], y + line_height}
+            wrapped
+            |> Enum.with_index()
+            |> Enum.reduce({acc, cur_y}, fn {line_str, line_idx}, {line_acc, y} ->
+              prefix = if line_idx == 0, do: "#{sense_idx}.", else: nil
+              {[{y, prefix, line_str} | line_acc], y + line_height}
             end)
 
           {next_acc, next_y + sense_gap}
@@ -414,8 +424,8 @@ defmodule Fengmo.Renderer do
         |> Enum.reverse()
 
       last_y =
-        case List.last(positioned_lines) do
-          {y, _} -> y
+        case List.last(positioned_senses) do
+          {y, _, _} -> y
           nil -> body_start_y
         end
 
@@ -424,13 +434,13 @@ defmodule Fengmo.Renderer do
       draw width, height do
         clear(fill: colors.bg)
 
-        # Outer card border & left calligraphy accent bar
+        # Crisp card border & left calligraphy accent bar
         rect(1, 1, width - 2, height - 2, stroke: colors.border, stroke_width: 2, fill: nil)
         rect(1, 1, accent_w, height - 2, fill: colors.active)
 
         # Simplified headword
         BlendendText.draw_text(head_fonts, content_x, header_y, simplified, fill: colors.ink)
-        cursor_x = content_x + BlendendText.measure_width(head_fonts, simplified) + 14.0
+        cursor_x = content_x + BlendendText.measure_width(head_fonts, simplified) + 12.0
 
         # Optional traditional variant
         cursor_x =
@@ -441,7 +451,7 @@ defmodule Fengmo.Renderer do
               fill: colors.muted
             )
 
-            cursor_x + BlendendText.measure_width(trad_fonts, trad_label) + 18.0
+            cursor_x + BlendendText.measure_width(trad_fonts, trad_label) + 16.0
           else
             cursor_x + 4.0
           end
@@ -453,7 +463,7 @@ defmodule Fengmo.Renderer do
               fill: colors.active
             )
 
-            cursor_x + BlendendText.measure_width(pinyin_fonts, primary_pinyin) + 14.0
+            cursor_x + BlendendText.measure_width(pinyin_fonts, primary_pinyin) + 12.0
           else
             cursor_x
           end
@@ -475,9 +485,13 @@ defmodule Fengmo.Renderer do
           stroke_width: 1.5
         )
 
-        # Numbered definitions
-        Enum.each(positioned_lines, fn {y, line_str} ->
-          BlendendText.draw_text(body_fonts, content_x, y, line_str, fill: colors.ink)
+        # Numbered definitions with hanging indents
+        Enum.each(positioned_senses, fn {y, prefix, line_str} ->
+          if prefix do
+            BlendendText.draw_text(sense_num_fonts, content_x, y, prefix, fill: colors.muted)
+          end
+
+          BlendendText.draw_text(body_fonts, content_x + indent_w, y, line_str, fill: colors.ink)
         end)
       end
       |> handle_draw_result()
@@ -486,8 +500,8 @@ defmodule Fengmo.Renderer do
 
   @doc """
   Renders a compound or vocabulary flashcard onto a crisp 2x Blend2D canvas using
-  `Fandol Kai` for Chinese headwords, `Alegreya` (Italic) for Pinyin, and `Alegreya Sans`
-  for wrapped English definitions.
+  `Fandol Kai` (with `LXGW WenKai TC` fallback) for Chinese headwords, `Alegreya` (Italic)
+  for Pinyin, and `Alegreya Sans` for wrapped English definitions.
   """
   @spec render_compound_card(map(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def render_compound_card(entry, opts \\ []) when is_map(entry) do
@@ -509,22 +523,22 @@ defmodule Fengmo.Renderer do
         _ -> ""
       end
 
-    pad_x = 28
-    accent_w = 6
-    content_x = pad_x + accent_w + 10
+    pad_x = 22
+    accent_w = 5
+    content_x = pad_x + accent_w + 12
     content_w = width - content_x - pad_x
-    header_y = 54
-    divider_y = 74
-    body_start_y = 110
-    line_height = 34
-    bottom_pad = 24
+    header_y = 48
+    divider_y = 66
+    body_start_y = 98
+    line_height = 33
+    bottom_pad = 20
 
     safe_draw(fn ->
       head_fonts = BlendendText.font_pair(42, latin_family: body_family, latin_style: "Regular")
       trad_fonts = BlendendText.font_pair(32, latin_family: body_family, latin_style: "Regular")
 
       pinyin_fonts =
-        BlendendText.font_pair(30, latin_family: pinyin_family, latin_style: pinyin_style)
+        BlendendText.font_pair(29, latin_family: pinyin_family, latin_style: pinyin_style)
 
       body_fonts = BlendendText.font_pair(25, latin_family: body_family, latin_style: "Regular")
 
@@ -537,7 +551,7 @@ defmodule Fengmo.Renderer do
       draw width, height do
         clear(fill: colors.bg)
 
-        # Outer card border & left calligraphy accent bar
+        # Crisp card border & left calligraphy accent bar
         rect(1, 1, width - 2, height - 2, stroke: colors.border, stroke_width: 2, fill: nil)
         rect(1, 1, accent_w, height - 2, fill: colors.active)
 
@@ -554,7 +568,7 @@ defmodule Fengmo.Renderer do
               fill: colors.muted
             )
 
-            cursor_x + BlendendText.measure_width(trad_fonts, trad_label) + 16.0
+            cursor_x + BlendendText.measure_width(trad_fonts, trad_label) + 14.0
           else
             cursor_x + 4.0
           end

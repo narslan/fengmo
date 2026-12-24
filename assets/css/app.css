@@ -20,9 +20,9 @@
     "FandolKai", "LXGW WenKai TC", "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --shadow-card: 0 1px 3px rgb(28 25 23 / 0.08), 0 1px 2px rgb(28 25 23 / 0.04);
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.06);
 }
 
 /* Explicit dark theme override OR system dark preference when set to "system" */
@@ -309,7 +309,7 @@ body {
 .dictionary-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 1.15rem;
   align-items: start;
 }
 
@@ -322,14 +322,14 @@ body {
 .panel-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
 }
 
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 1rem 1.15rem;
+  padding: 0.9rem 1rem;
   box-shadow: var(--shadow-card);
 }
 
@@ -338,7 +338,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.75rem;
 
   & h2,
   & h3 {
@@ -466,14 +466,14 @@ body {
 .stroke-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-  gap: 0.75rem;
+  gap: 0.65rem;
 
   & .stroke-card {
     position: relative;
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 0.5rem;
+    padding: 0.45rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -548,15 +548,15 @@ body {
 .component-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 0.65rem;
-  margin-top: 0.65rem;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
 }
 
 .component-card {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.7rem;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
   text-align: left;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
@@ -619,27 +619,25 @@ body {
 .dict-entry-list {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.4rem;
 }
 
 .dict-entry {
-  padding: 0.7rem 0.85rem;
+  padding: 0.45rem 0.55rem;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-sm);
 
   & .dict-entry-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.55rem;
+    gap: 0.45rem;
+    margin-bottom: 0.35rem;
   }
 
   & img {
-    border-radius: var(--radius-sm);
-    box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
+    border-radius: 2px;
   }
 
   & .headword-btn {
@@ -658,7 +656,7 @@ body {
   }
 
   & ol {
-    margin: 0.4rem 0 0;
+    margin: 0.35rem 0 0;
     padding-left: 1.25rem;
     font-size: 0.92rem;
     color: var(--ink-secondary);
@@ -686,24 +684,22 @@ body {
 .compound-list {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.4rem;
 }
 
 .compound-card {
   display: block;
   width: 100%;
-  padding: 0.65rem 0.8rem;
+  padding: 0.45rem 0.6rem;
   text-align: left;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   color: inherit;
   transition:
     border-color 0.15s ease,
-    transform 0.12s ease,
-    box-shadow 0.15s ease;
+    transform 0.12s ease;
 
   &:hover {
     border-color: var(--accent-seal);
@@ -711,12 +707,11 @@ body {
   }
 
   &.compound-card-canvas {
-    padding: 0.35rem;
+    padding: 0.25rem;
     line-height: 0;
 
     & img {
-      border-radius: var(--radius-sm);
-      box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
+      border-radius: 2px;
     }
   }
 
