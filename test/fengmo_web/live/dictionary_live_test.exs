@@ -150,7 +150,12 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       assert has_element?(view, ".dict-entry img[src^='data:image/png;base64,']")
       refute has_element?(view, ".compound-card-canvas")
-      assert has_element?(view, ".empty-state", "Enter a Chinese character or word to render compound cards.")
+
+      assert has_element?(
+               view,
+               ".empty-state",
+               "Enter a Chinese character or word to render compound cards."
+             )
     end
 
     test "navigates and updates cards when clicking a compound card", %{conn: conn} do
@@ -176,7 +181,12 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       # Simulate an outdated background render task arriving after the user typed a new query
       stale_ref = make_ref()
-      send(view.pid, {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"}, %{-999 => "STALE_COMPOUND"}})
+
+      send(
+        view.pid,
+        {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"},
+         %{-999 => "STALE_COMPOUND"}}
+      )
 
       html = render(view)
       refute html =~ "STALE_ENTRY"
