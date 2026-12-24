@@ -2,9 +2,9 @@
    1. Design Tokens
    ========================================================================== */
 :root {
-  --bg-paper: #faf8f5;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f2efe9;
+  --bg-paper: #f1ede4;
+  --bg-surface: #f7f4ed;
+  --bg-subtle: #ebe6dc;
 
   --ink-primary: #1c1917;
   --ink-secondary: #57534e;
@@ -12,17 +12,17 @@
 
   --accent-seal: #b91c1c;
   --accent-seal-soft: #fef2f2;
-  --border-color: #e6e2da;
+  --border-color: #dcd6ca;
 
   --font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-cjk:
-    "FandolKai", "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
+    "FandolKai", "LXGW WenKai TC", "LXGW WenKai", "Noto Serif CJK SC", "Songti SC", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 6px;
   --radius-md: 10px;
-  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.05);
+  --shadow-card: 0 1px 3px rgb(28 25 23 / 0.08), 0 1px 2px rgb(28 25 23 / 0.04);
 }
 
 /* Explicit dark theme override OR system dark preference when set to "system" */
@@ -616,23 +616,30 @@ body {
 /* ==========================================================================
    8. Dictionary Entries & Compounds
    ========================================================================== */
-.dict-entry {
-  padding: 0.85rem 0;
-  border-bottom: 1px solid var(--border-color);
+.dict-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
 
-  &:first-child {
-    padding-top: 0;
-  }
-  &:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
+.dict-entry {
+  padding: 0.7rem 0.85rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 
   & .dict-entry-top {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
+
+  & img {
+    border-radius: var(--radius-sm);
+    box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
   }
 
   & .headword-btn {
@@ -679,7 +686,7 @@ body {
 .compound-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.85rem;
 }
 
 .compound-card {
@@ -689,12 +696,28 @@ body {
   text-align: left;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   color: inherit;
+  transition:
+    border-color 0.15s ease,
+    transform 0.12s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     border-color: var(--accent-seal);
+    transform: translateY(-1px);
+  }
+
+  &.compound-card-canvas {
+    padding: 0.35rem;
+    line-height: 0;
+
+    & img {
+      border-radius: var(--radius-sm);
+      box-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
+    }
   }
 
   & p {

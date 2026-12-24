@@ -22,7 +22,7 @@
 
     <!-- Dictionary Results Grid -->
     <div class="dictionary-layout">
-      <!-- Left/Main Column: CEDICT Entries -->
+      <!-- Left/Main Column: CEDICT Entries (Blend2D Rendered Cards + Interactive Controls) -->
       <div class="panel-stack">
         <section class="card">
           <div class="card-header">
@@ -40,11 +40,12 @@
               <p>No database entries found for "{@code}".</p>
             </div>
           <% else %>
-            <div>
+            <div class="dict-entry-list">
               <%= for entry <- @entries do %>
                 <% entry_audio =
                      Map.get(@audio_map, entry.simplified) ||
                        Map.get(@audio_map, entry.traditional) || [] %>
+                <% entry_b64 = Map.get(@entry_cards, entry.id) %>
                 <article class="dict-entry">
                   <div class="dict-entry-top">
                     <div class="headword-group">
@@ -76,9 +77,6 @@
                         entries={entry_audio}
                         id_prefix={"entry-audio-#{entry.id}"}
                       />
-
-                      <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
-                      <span class="hint-text">[{entry.pinyin}]</span>
                     </div>
 
                     <div class="entry-actions">
@@ -101,11 +99,23 @@
                     </div>
                   </div>
 
-                  <ol>
-                    <%= for def_item <- entry.definitions do %>
-                      <li>{def_item}</li>
-                    <% end %>
-                  </ol>
+                  <%= if entry_b64 do %>
+                    <img
+                      src={"data:image/png;base64," <> entry_b64}
+                      alt={"#{entry.simplified} (#{entry.pinyin_marked || entry.pinyin}) — #{Enum.join(entry.definitions, "; ")}"}
+                      style="width: 100%; height: auto; display: block;"
+                    />
+                  <% else %>
+                    <div class="headword-group">
+                      <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
+                      <span class="hint-text">[{entry.pinyin}]</span>
+                    </div>
+                    <ol>
+                      <%= for def_item <- entry.definitions do %>
+                        <li>{def_item}</li>
+                      <% end %>
+                    </ol>
+                  <% end %>
                 </article>
               <% end %>
             </div>
@@ -113,7 +123,7 @@
         </section>
       </div>
 
-      <!-- Right Column: Compounds & Related Vocabulary -->
+      <!-- Right Column: Compounds & Related Vocabulary (Blend2D Rendered Cards) -->
       <div class="panel-stack">
         <section class="card">
           <div class="card-header">
@@ -125,31 +135,39 @@
 
           <%= if Enum.empty?(@compounds) do %>
             <div class="empty-state">
-              <p>No related compounds found for "{@code}".</p>
+              <p>
+                <%= if Regex.match?(~r/\p{Han}/u, @code) do %>
+                  No related compounds found for "{@code}".
+                <% else %>
+                  Enter a Chinese character or word to render compound cards.
+                <% end %>
+              </p>
             </div>
           <% else %>
             <div class="compound-list">
               <%= for compound <- @compounds do %>
-                <% compound_audio =
-                     Map.get(@audio_map, compound.simplified) ||
-                       Map.get(@audio_map, compound.traditional) || [] %>
-                <div
-                  role="button"
-                  tabindex="0"
+                <% card_b64 = Map.get(@compound_cards, compound.id) %>
+                <button
+                  type="button"
                   phx-click="select-glyph"
                   phx-value-glyph={compound.simplified}
-                  class="compound-card"
+                  class="compound-card compound-card-canvas"
+                  title={"Search #{compound.simplified}"}
                 >
-                  <div class="headword-group">
-                    <strong class="compound-headword">{compound.simplified}</strong>
-                    <StudioComponents.audio_button
-                      entries={compound_audio}
-                      id_prefix={"compound-audio-#{compound.id}"}
+                  <%= if card_b64 do %>
+                    <img
+                      src={"data:image/png;base64," <> card_b64}
+                      alt={"#{compound.simplified} (#{compound.pinyin_marked || compound.pinyin}) — #{Enum.join(compound.definitions, "; ")}"}
+                      style="width: 100%; height: auto; display: block;"
                     />
-                    <span class="entry-pinyin">{compound.pinyin_marked || compound.pinyin}</span>
-                  </div>
-                  <p>{Enum.join(compound.definitions, "; ")}</p>
-                </div>
+                  <% else %>
+                    <div class="headword-group">
+                      <strong class="compound-headword">{compound.simplified}</strong>
+                      <span class="entry-pinyin">{compound.pinyin_marked || compound.pinyin}</span>
+                    </div>
+                    <p>{Enum.join(compound.definitions, "; ")}</p>
+                  <% end %>
+                </button>
               <% end %>
             </div>
           <% end %>
