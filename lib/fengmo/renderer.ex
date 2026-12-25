@@ -435,9 +435,8 @@ defmodule Fengmo.Renderer do
       draw width, height do
         clear(fill: colors.bg)
 
-        # Crisp card border & left calligraphy accent bar
-        rect(1, 1, width - 2, height - 2, stroke: colors.border, stroke_width: 2, fill: nil)
-        rect(1, 1, accent_w, height - 2, fill: colors.active)
+        # Full-bleed left calligraphy accent bar (outer border is handled cleanly by CSS)
+        rect(0, 0, accent_w, height, fill: colors.active)
 
         # Simplified headword
         BlendendText.draw_text(head_fonts, content_x, header_y, simplified, fill: colors.ink)
@@ -531,9 +530,8 @@ defmodule Fengmo.Renderer do
       draw width, height do
         clear(fill: colors.bg)
 
-        # Crisp card border & left calligraphy accent bar
-        rect(1, 1, width - 2, height - 2, stroke: colors.border, stroke_width: 2, fill: nil)
-        rect(1, 1, accent_w, height - 2, fill: colors.active)
+        # Full-bleed left calligraphy accent bar (outer border is handled cleanly by CSS)
+        rect(0, 0, accent_w, height, fill: colors.active)
 
         # Simplified headword
         BlendendText.draw_text(head_fonts, content_x, header_y, simplified, fill: colors.ink)
