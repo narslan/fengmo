@@ -76,5 +76,5 @@ please retain their respective attribution and license terms:
   - **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
   - **Attribution:** Audio-CMN (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
 - **Fonts**
-  - Chine-Culture fonts and Maple Mono fonts under `priv/fonts` are licensed under the SIL Open Font License 1.1.
+  - Chine-Culture fonts, Maple Mono, Alegreya (`Alegreya-Italic.otf`), Alegreya Sans (`AlegreyaSans-Regular.otf`, `AlegreyaSans-Medium.otf`), and LXGW WenKai TC (`LXGWWenKaiTC-Regular.ttf`) under `priv/fonts` are licensed under the SIL Open Font License 1.1.
   - `FandolKai-Regular.otf` is licensed under the GPL with the GPL font exception.
