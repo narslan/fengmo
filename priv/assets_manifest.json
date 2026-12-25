@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "assets": [
     {
       "id": "fengmo_dev_db",
       "category": "data",
       "destination": "priv/repo/fengmo_dev.db.gz",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.3.0/fengmo_dev.db.gz",
+      "url": "https://github.com",
       "sha256": "9cefdc828abc3fbceb194786e1ca1e911f7acf2b15db934e6847cd23f138b0c1",
       "license": "CC-BY-SA-4.0 / LGPL-3.0 / APL"
     },
@@ -14,8 +14,17 @@
       "category": "font",
       "style": "kaishu",
       "destination": "priv/fonts/FandolKai-Regular.otf",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/FandolKai-Regular.otf",
+      "url": "https://github.com",
       "sha256": "ea7e7fb4f9b3ac694a68d43946e04d21deed6e8c29a7c2d3081e1a4138f2f827",
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "lxgw_wenkai_tc",
+      "category": "font",
+      "style": "kaishu",
+      "destination": "priv/fonts/LXGWWenKaiTC-Regular.ttf",
+      "url": "https://github.com",
+      "sha256": "4e1da195be9a243a1f49679c4c98332ca8b0e5ce6229e143df42b2bc3268af17",
       "license": "OFL-1.1"
     },
     {
@@ -23,7 +32,7 @@
       "category": "font",
       "style": "seal",
       "destination": "priv/fonts/Chine-Culture-Xiaozhuan.otf",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/Chine-Culture-Xiaozhuan.otf",
+      "url": "https://github.com",
       "sha256": "6aacfa7b91c0fdd1d67da8fc85c9ce653c5f01690a5ec0005e67523c19d727da",
       "license": "OFL-1.1"
     },
@@ -32,7 +41,7 @@
       "category": "font",
       "style": "bronze",
       "destination": "priv/fonts/Chine-Culture-Jinwen.otf",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/Chine-Culture-Jinwen.otf",
+      "url": "https://github.com",
       "sha256": "2cc032e29e5ac9d40a91b5f02390996e446e06733eebe48c4ce3df0aee582363",
       "license": "OFL-1.1"
     },
@@ -41,7 +50,7 @@
       "category": "font",
       "style": "oracle",
       "destination": "priv/fonts/Chine-Culture-Jiaguwen.otf",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/Chine-Culture-Jiaguwen.otf",
+      "url": "https://github.com",
       "sha256": "fa1fe9ee843cbcc77de380dad3a002dd1609cd3e869b4a096de8bc10e408c441",
       "license": "OFL-1.1"
     },
@@ -50,8 +59,35 @@
       "category": "font",
       "style": "regular",
       "destination": "priv/fonts/MapleMono-Regular.otf",
-      "url": "https://github.com/narslan/fengmo/releases/download/v0.1.0/MapleMono-Regular.otf",
+      "url": "https://github.com",
       "sha256": "2c77d2bd924e57a40f627729bf2317ed1a3761b1f0463e9e071191f3682aa985",
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "alegreya_italic",
+      "category": "font",
+      "style": "italic",
+      "destination": "priv/fonts/Alegreya-Italic.otf",
+      "url": "https://github.com",
+      "sha256": "a309df39a1dd414bce7473977e73c97995f8bd5fa055f82730568027b43ef090",
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "alegreya_sans_regular",
+      "category": "font",
+      "style": "regular",
+      "destination": "priv/fonts/AlegreyaSans-Regular.otf",
+      "url": "https://github.com",
+      "sha256": "094b522435b7888290a7b2c75f8a7bf9f137059827c029839704bca092e4604b",
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "alegreya_sans_medium",
+      "category": "font",
+      "style": "medium",
+      "destination": "priv/fonts/AlegreyaSans-Medium.otf",
+      "url": "https://github.com",
+      "sha256": "4a06f98d2812ad770bd4536eae3f19031c0da6b1451cd7072ba59573b41f87b9",
       "license": "OFL-1.1"
     }
   ]

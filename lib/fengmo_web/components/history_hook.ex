@@ -7,6 +7,7 @@ defmodule FengmoWeb.HistoryHook do
   import Phoenix.LiveView
 
   @custom_history_views [FengmoWeb.CharacterLive, FengmoWeb.DictionaryLive]
+  @custom_palette_views [FengmoWeb.CharacterLive, FengmoWeb.DictionaryLive]
 
   def on_mount(:default, _params, _session, socket) do
     socket =
@@ -29,7 +30,7 @@ defmodule FengmoWeb.HistoryHook do
   end
 
   defp handle_studio_event("palette-changed", %{"palette" => qualified}, socket) do
-    if socket.view == FengmoWeb.CharacterLive do
+    if socket.view in @custom_palette_views do
       {:cont, socket}
     else
       palette = resolve_palette(qualified)
@@ -38,7 +39,7 @@ defmodule FengmoWeb.HistoryHook do
   end
 
   defp handle_studio_event("theme-changed", %{"theme" => theme_str}, socket) do
-    if socket.view == FengmoWeb.CharacterLive do
+    if socket.view in @custom_palette_views do
       {:cont, socket}
     else
       theme = if theme_str == "dark", do: :dark, else: :light
