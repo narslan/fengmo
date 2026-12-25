@@ -133,7 +133,7 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry img[src^='data:image/png;base64,']")
+      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
       assert has_element?(view, ".compound-card-canvas img[src^='data:image/png;base64,']")
       assert has_element?(view, ".badge", "2 matches")
     end
@@ -148,17 +148,12 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry img[src^='data:image/png;base64,']")
+      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
       refute has_element?(view, ".compound-card-canvas")
-
-      assert has_element?(
-               view,
-               ".empty-state",
-               "Enter a Chinese character or word to render compound cards."
-             )
+      assert has_element?(view, ".empty-state", "Enter a Chinese character or word to render compound cards.")
     end
 
-    test "navigates and updates cards when clicking a compound card", %{conn: conn} do
+    test "navigates and updates cards when clicking a compound card or definition card", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/dictionary")
       await_cards_render(view)
 
@@ -170,7 +165,7 @@ defmodule FengmoWeb.DictionaryLiveTest do
       assert has_element?(view, "#dictionary-code[value='一起']")
 
       await_cards_render(view)
-      assert has_element?(view, ".dict-entry img[src^='data:image/png;base64,']")
+      assert has_element?(view, "button.dict-entry-card-btn.has-canvas[phx-value-glyph='一起']")
     end
 
     test "discards stale render messages when a newer query supersedes an in-flight render", %{
@@ -179,27 +174,24 @@ defmodule FengmoWeb.DictionaryLiveTest do
       {:ok, view, _html} = live(conn, ~p"/dictionary")
       await_cards_render(view)
 
-      # Simulate an outdated background render task arriving after the user typed a new query
       stale_ref = make_ref()
-
-      send(
-        view.pid,
-        {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"},
-         %{-999 => "STALE_COMPOUND"}}
-      )
+      send(view.pid, {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"}, %{-999 => "STALE_COMPOUND"}})
 
       html = render(view)
       refute html =~ "STALE_ENTRY"
       refute html =~ "STALE_COMPOUND"
     end
 
-    test "renders Traditional Chinese fallback glyphs cleanly without crashing", %{conn: conn} do
+    test "renders Traditional Chinese fallback glyphs and stroke inspection links cleanly", %{
+      conn: conn
+    } do
       {:ok, view, _html} = live(conn, ~p"/dictionary?#{[q: "钟"]}")
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry img[src^='data:image/png;base64,']")
-      assert has_element?(view, ".headword-btn.is-traditional", "鐘")
+      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
+      assert has_element?(view, ".entry-actions .char-stroke-link", "钟")
+      assert has_element?(view, ".entry-actions .char-stroke-link", "鐘")
     end
   end
 end

@@ -22,7 +22,7 @@
 
     <!-- Dictionary Results Grid -->
     <div class="dictionary-layout">
-      <!-- Left/Main Column: CEDICT Entries (Blend2D Rendered Cards + Interactive Controls) -->
+      <!-- Left/Main Column: CEDICT Entries -->
       <div class="panel-stack">
         <section class="card">
           <div class="card-header">
@@ -45,77 +45,71 @@
                 <% entry_audio =
                      Map.get(@audio_map, entry.simplified) ||
                        Map.get(@audio_map, entry.traditional) || [] %>
-                <% entry_b64 = Map.get(@entry_cards, entry.id) %>
+                <% card_b64 = Map.get(@entry_cards, entry.id) %>
+                <% entry_chars =
+                     (String.graphemes(entry.simplified) ++ String.graphemes(entry.traditional))
+                     |> Enum.filter(&Regex.match?(~r/\p{Han}/u, &1))
+                     |> Enum.uniq() %>
                 <article class="dict-entry">
-                  <div class="dict-entry-top">
-                    <div class="headword-group">
-                      <button
-                        type="button"
-                        phx-click="select-glyph"
-                        phx-value-glyph={entry.simplified}
-                        class="headword-btn"
-                        title="Search simplified headword"
-                      >
-                        {entry.simplified}
-                      </button>
+                  <%= if entry_audio != [] or entry_chars != [] do %>
+                    <div class="dict-entry-top">
+                      <div class="headword-group">
+                        <StudioComponents.audio_button
+                          entries={entry_audio}
+                          id_prefix={"entry-audio-#{entry.id}"}
+                        />
+                      </div>
 
-                      <%= if entry.traditional != entry.simplified do %>
-                        <span class="trad-bracket">[</span>
-                        <button
-                          type="button"
-                          phx-click="select-glyph"
-                          phx-value-glyph={entry.traditional}
-                          class="headword-btn is-traditional"
-                          title="Search traditional headword"
-                        >
-                          {entry.traditional}
-                        </button>
-                        <span class="trad-bracket">]</span>
-                      <% end %>
-
-                      <StudioComponents.audio_button
-                        entries={entry_audio}
-                        id_prefix={"entry-audio-#{entry.id}"}
-                      />
+                      <div class="entry-actions">
+                        <%= for char <- entry_chars do %>
+                          <.link
+                            navigate={~p"/character?#{[q: char]}"}
+                            class="badge char-stroke-link"
+                            title={"Inspect strokes & ancient scripts for #{char}"}
+                          >
+                            <svg class="icon-xs" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                              <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                            </svg>
+                            <span>{char}</span>
+                          </.link>
+                        <% end %>
+                      </div>
                     </div>
-
-                    <div class="entry-actions">
-                      <%= for char <-
-                            (String.graphemes(entry.simplified) ++ String.graphemes(entry.traditional))
-                            |> Enum.filter(&Regex.match?(~r/\p{Han}/u, &1))
-                            |> Enum.uniq() do %>
-                        <.link
-                          navigate={~p"/character?#{[q: char]}"}
-                          class="badge char-stroke-link"
-                          title={"Inspect strokes & ancient scripts for #{char}"}
-                        >
-                          <svg class="icon-xs" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
-                            <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
-                          </svg>
-                          <span>{char}</span>
-                        </.link>
-                      <% end %>
-                    </div>
-                  </div>
-
-                  <%= if entry_b64 do %>
-                    <img
-                      src={"data:image/png;base64," <> entry_b64}
-                      alt={"#{entry.simplified} (#{entry.pinyin_marked || entry.pinyin}) — #{Enum.join(entry.definitions, "; ")}"}
-                      style="width: 100%; height: auto; display: block;"
-                    />
-                  <% else %>
-                    <div class="headword-group">
-                      <span class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</span>
-                      <span class="hint-text">[{entry.pinyin}]</span>
-                    </div>
-                    <ol>
-                      <%= for def_item <- entry.definitions do %>
-                        <li>{def_item}</li>
-                      <% end %>
-                    </ol>
                   <% end %>
+
+                  <button
+                    type="button"
+                    phx-click="select-glyph"
+                    phx-value-glyph={entry.simplified}
+                    class={["dict-entry-card-btn", card_b64 && "has-canvas"]}
+                    title={"Search #{entry.simplified}"}
+                  >
+                    <%= if card_b64 do %>
+                      <img
+                        src={"data:image/png;base64," <> card_b64}
+                        alt={"#{entry.simplified} (#{entry.pinyin_marked || entry.pinyin}) — #{Enum.join(entry.definitions, "; ")}"}
+                        style="width: 100%; height: auto; display: block;"
+                      />
+                    <% else %>
+                      <div class="dict-entry-fallback">
+                        <div class="headword-group">
+                          <strong class="compound-headword">{entry.simplified}</strong>
+                          <%= if entry.traditional != entry.simplified do %>
+                            <span class="trad-bracket">[</span>
+                            <span class="trad-variant">{entry.traditional}</span>
+                            <span class="trad-bracket">]</span>
+                          <% end %>
+                        </div>
+                        <div class="entry-pinyin">{entry.pinyin_marked || entry.pinyin}</div>
+                        <ol>
+                          <%= for def_item <- entry.definitions do %>
+                            <li>{def_item}</li>
+                          <% end %>
+                        </ol>
+                      </div>
+                    <% end %>
+                  </button>
                 </article>
               <% end %>
             </div>
@@ -123,7 +117,7 @@
         </section>
       </div>
 
-      <!-- Right Column: Compounds & Related Vocabulary (Blend2D Rendered Cards) -->
+      <!-- Right Column: Compounds & Related Vocabulary -->
       <div class="panel-stack">
         <section class="card">
           <div class="card-header">
@@ -135,13 +129,11 @@
 
           <%= if Enum.empty?(@compounds) do %>
             <div class="empty-state">
-              <p>
-                <%= if Regex.match?(~r/\p{Han}/u, @code) do %>
-                  No related compounds found for "{@code}".
-                <% else %>
-                  Enter a Chinese character or word to render compound cards.
-                <% end %>
-              </p>
+              <%= if Regex.match?(~r/\p{Han}/u, @code) do %>
+                <p>No related compounds found for "{@code}".</p>
+              <% else %>
+                <p>Enter a Chinese character or word to render compound cards.</p>
+              <% end %>
             </div>
           <% else %>
             <div class="compound-list">
@@ -151,7 +143,7 @@
                   type="button"
                   phx-click="select-glyph"
                   phx-value-glyph={compound.simplified}
-                  class="compound-card compound-card-canvas"
+                  class={["compound-card", card_b64 && "compound-card-canvas"]}
                   title={"Search #{compound.simplified}"}
                 >
                   <%= if card_b64 do %>

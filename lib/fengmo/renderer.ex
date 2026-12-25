@@ -352,7 +352,7 @@ defmodule Fengmo.Renderer do
   @doc """
   Renders a full CC-CEDICT dictionary entry card onto a crisp 2x Blend2D canvas using
   `Fandol Kai` (with `LXGW WenKai TC` fallback) for Chinese headwords, `Alegreya` (Italic)
-  for tone-marked Pinyin, `Maple Mono` for bracketed numbered Pinyin, and `Alegreya Sans`
+  for tone-marked Pinyin stacked cleanly beneath the headwords, and `Alegreya Sans`
   with hanging indents for numbered senses.
   """
   @spec render_dictionary_entry_card(map(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
@@ -380,9 +380,11 @@ defmodule Fengmo.Renderer do
     accent_w = 5
     content_x = pad_x + accent_w + 14
     content_w = width - content_x - pad_x
-    header_y = 50
-    divider_y = 69
-    body_start_y = 102
+    header_y = 48
+    pinyin_y = 82
+    has_pinyin? = primary_pinyin != ""
+    divider_y = if has_pinyin?, do: 98, else: 68
+    body_start_y = divider_y + 32
     line_height = 34
     sense_gap = 5
     bottom_pad = 22
@@ -393,9 +395,8 @@ defmodule Fengmo.Renderer do
       trad_fonts = BlendendText.font_pair(35, latin_family: body_family, latin_style: "Regular")
 
       pinyin_fonts =
-        BlendendText.font_pair(30, latin_family: pinyin_family, latin_style: pinyin_style)
+        BlendendText.font_pair(28, latin_family: pinyin_family, latin_style: pinyin_style)
 
-      num_fonts = BlendendText.font_pair(21, latin_family: "Maple Mono", latin_style: "Regular")
       body_fonts = BlendendText.font_pair(25, latin_family: body_family, latin_style: "Regular")
 
       sense_num_fonts =
@@ -442,44 +443,23 @@ defmodule Fengmo.Renderer do
         BlendendText.draw_text(head_fonts, content_x, header_y, simplified, fill: colors.ink)
         cursor_x = content_x + BlendendText.measure_width(head_fonts, simplified) + 12.0
 
-        # Optional traditional variant
-        cursor_x =
-          if traditional != "" and traditional != simplified do
-            trad_label = "[#{traditional}]"
+        # Optional traditional variant beside simplified headword
+        if traditional != "" and traditional != simplified do
+          trad_label = "[#{traditional}]"
 
-            BlendendText.draw_text(trad_fonts, cursor_x, header_y - 2, trad_label,
-              fill: colors.muted
-            )
-
-            cursor_x + BlendendText.measure_width(trad_fonts, trad_label) + 16.0
-          else
-            cursor_x + 4.0
-          end
-
-        # Tone-marked Pinyin
-        cursor_x =
-          if primary_pinyin != "" do
-            BlendendText.draw_text(pinyin_fonts, cursor_x, header_y - 2, primary_pinyin,
-              fill: colors.active
-            )
-
-            cursor_x + BlendendText.measure_width(pinyin_fonts, primary_pinyin) + 12.0
-          else
-            cursor_x
-          end
-
-        # Numbered Pinyin reference badge
-        if pinyin_num != "" and pinyin_num != primary_pinyin do
-          bracketed = "[#{pinyin_num}]"
-
-          if cursor_x + BlendendText.measure_width(num_fonts, bracketed) <= width - pad_x do
-            BlendendText.draw_text(num_fonts, cursor_x, header_y - 3, bracketed,
-              fill: colors.muted
-            )
-          end
+          BlendendText.draw_text(trad_fonts, cursor_x, header_y - 2, trad_label,
+            fill: colors.muted
+          )
         end
 
-        # Divider between headword row and numbered senses
+        # Pinyin stacked directly beneath the simplified headword
+        if has_pinyin? do
+          BlendendText.draw_text(pinyin_fonts, content_x, pinyin_y, primary_pinyin,
+            fill: colors.active
+          )
+        end
+
+        # Divider between headword/pinyin block and numbered senses
         line(content_x, divider_y, width - pad_x, divider_y,
           stroke: colors.divider,
           stroke_width: 1.5

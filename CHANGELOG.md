@@ -5,8 +5,7 @@
 ### Added
 
 - Blend2D Dictionary & Compound Cards (Fengmo.Renderer):
-- Added render_dictionary_entry_card/2 and render_compound_card/2 to typeset CC-CEDICT dictionary entries and related vocabulary cards
-  onto blendend canvases using Fandol Kai for headwords, Alegreya (Italic) for tone-marked Pinyin, Maple Mono for bracketed numbered Pinyin, and Alegreya Sans for wrapped English definitions.
+- Added render_dictionary_entry_card/2 and render_compound_card/2 to typeset CC-CEDICT dictionary entries and related vocabulary cards onto blendend canvases using Fandol Kai for headwords, Alegreya (Italic) for tone-marked Pinyin, Maple Mono for bracketed numbered Pinyin, and Alegreya Sans for wrapped English definitions.
 - Traditional Chinese Font Fallback & Line Wrapping (Fengmo.BlendendText):
 - Added automatic glyph-level fallback from Fandol Kai to LXGW WenKai TC (Regular) when rendering Traditional Chinese characters missing from Fandol Kai.
 - Extended font_pair/2 to accept custom Latin font families (Alegreya, Alegreya Sans, Maple Mono) and added greedy multiline wrap_text/4 with "…" truncation.
@@ -16,12 +15,10 @@
 ### Changed
 
 - Dictionary View (FengmoWeb.DictionaryLive):
-- Replaced static HTML entry/compound bodies with asynchronous, cancellable Blend2D canvas cards (schedule_cards_render/1) that discard superseded renders on rapid typing while keeping interactive audio playback and per-character stroke links accessible.
+  Replaced static HTML entry/compound bodies with asynchronous, cancellable Blend2D canvas cards (schedule_cards_render/1) that discard superseded renders on rapid typing while keeping interactive audio playback and per-character stroke links accessible.
 - Restricted compound card queries and rendering to inputs containing Han characters.
-- Palette & Theme Synchronization (FengmoWeb.HistoryHook):
-- Enabled DictionaryLive to receive theme-changed and palette-changed events so rendered dictionary and compound cards stay synchronized with the active BlendendPalette.
-- Light Mode Surface & Card Styling (assets/css/app.css):
-- Tuned light-mode warm paper/surface contrast tokens, added vertical spacing and elevation shadows between dictionary and compound cards, and prioritized "LXGW WenKai TC" in --font-cjk.
+- Removed duplicate headword buttons from entry headers to give multi-character stroke inspection badges more room, stacked
+  tone-marked Pinyin directly beneath simplified headwords inside rendered cards, and omitted bracketed numbered Pinyin from card headers.
 
 ## [0.3.2] - 2026-12-23
 
@@ -29,8 +26,8 @@
 
 - **Renderer (`Fengmo.Renderer`)**: Simplified character rendering to use `render_strokes/2` directly for the 700×700 Tianzige canvas, removing the unused `render/2` wrapper and typography fallback helpers (`render_text/2`, `text_layout/1`, and `calculate_draw_x/6`).
 - **Character Studio (`FengmoWeb.CharacterLive`)**:
-    - Updated async render tasks to invoke `Renderer.render_strokes/2` directly and removed the obsolete `@render_mode` assign and badge.
-    - Resolved character stroke paths and ancient script glyph candidates synchronously in the LiveView process before spawning `Task.start/1`, keeping background Blend2D rendering completely decoupled from SQLite/Ecto connections.
+  - Updated async render tasks to invoke `Renderer.render_strokes/2` directly and removed the obsolete `@render_mode` assign and badge.
+  - Resolved character stroke paths and ancient script glyph candidates synchronously in the LiveView process before spawning `Task.start/1`, keeping background Blend2D rendering completely decoupled from SQLite/Ecto connections.
 
 ### Added
 
