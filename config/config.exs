@@ -15,6 +15,11 @@ config :blendend_font,
   font_paths: ["priv/fonts", "priv/han_fonts"],
   include_system_fonts: true
 
+# Configure palettes
+# config :blendend_palette,
+#  palette_paths: ["priv/palettes"],
+#  include_built_in: true
+
 # Configure the endpoint
 config :fengmo, FengmoWeb.Endpoint,
   url: [host: "localhost"],

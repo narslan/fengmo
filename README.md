@@ -8,11 +8,11 @@
 
 # fèngmò (凤墨)
 
-fèngmò (凤墨 / 鳳墨) is a zero-latency Mandarin dictionary and calligraphy studio built with Elixir, Phoenix, and [blendend](https://github.com/narslan/blendend) (Blend2D).
+`fèngmò (凤墨 / 鳳墨)` is a zero-latency Mandarin dictionary built with Elixir, Phoenix, and [blendend](https://github.com/narslan/blendend) (Blend2D).
 
 While web-based dictionaries are rich in data, looping stroke-order animations make it difficult to study complex characters at your own pace.
 
-Fèngmò (凤墨) displays each stroke on its own individual card so you can examine how every stroke is formed in isolation and in relation to the whole character—alongside radical decomposition, ancient script forms (Oracle Bone, Bronze, and Seal), native speaker audio pronunciation, and customizable calligraphy color palettes.
+Fèngmò (凤墨) displays each stroke on its own individual card so you can examine how every stroke is formed in isolation and in relation to the whole character, alongside radical decomposition, ancient script forms (Oracle Bone, Bronze, and Seal), native speaker audio pronunciation, and customizable calligraphy color palettes.
 
 Network round-trips add friction to simple lookups too. Fèngmò (凤墨) installs locally, and it is very fast.
 
@@ -51,6 +51,34 @@ mix phx.server
 # Open http://localhost:4000 in your browser
 ```
 
+## Custom Color Palettes
+
+`fèngmò` uses [`blendend_palette`](https://github.com) to theme the stroke canvas and dictionary/vocabulary cards. You can add your own custom color palettes.
+
+1. Uncomment the `:blendend_palette` configuration in `config/config.exs`:
+
+   ```elixir
+   config :blendend_palette,
+     palette_paths: ["priv/palettes"],
+     include_built_in: true
+   ```
+
+2. Create a `priv/palettes/` directory and add one or more `.json` files containing a list of palette definitions (the filename becomes the palette source unless `"source"` is specified):
+
+   ```json
+   [
+     {
+       "name": "custom_imperial_palette",
+       "colors": ["#1c2b22", "#2f6f4e", "#b91c1c"],
+       "background": "#f4f7f2",
+       "ink": "#1c2b22",
+       "stroke": "#1c2b22",
+       "border": "#c9d4cc",
+       "grid": "#dde6df"
+     }
+   ]
+   ```
+
 ## Related Projects
 
 - [MandarinPitchPhx](https://github.com/narslan/mandarin_pitch_phx) — A companion Phoenix application for Mandarin learners that extracts vocal pitch contours from microphone input or `.mp3` recordings (via aubio NIFs) and renders real-time tone contour visualizations with `blendend`. While Fèngmò focuses on character structure, MandarinPitchPhx helps practice Mandarin tone pronunciation.
@@ -59,7 +87,7 @@ mix phx.server
 
 ## Data Sources & Licenses
 
-Fèngmò relies on the following open-source datasets, recordings, and typefaces.
+`fèngmò` relies on the following open-source datasets, recordings, and typefaces.
 Special thanks to all the creators, speakers, and maintainers who crafted and shared these resources openly.
 If you redistribute builds or pre-seeded databases generated from these sources,
 please retain their respective attribution and license terms:

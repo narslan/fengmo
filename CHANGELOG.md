@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1]- 2026-12-26
+
+Added
+
+- Custom Palette Support (config/config.exs, README.md):
+- Updated :blendend_palette dependency to support loading custom JSON color palettes from user-configured directories (priv/palettes).
+- Added a commented :blendend_palette configuration block in config/config.exs and documented custom palette setup in README.md.
+- Fix License of Fandol Kai in assets_manifest.json
+
 ## [0.4.0]- 2026-12-25
 
 ### Added
