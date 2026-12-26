@@ -190,5 +190,25 @@ defmodule FengmoWeb.CharacterLiveTest do
       assert has_element?(view, ".alert-error", "No strokes provided")
       refute has_element?(view, "#playground-render-image")
     end
+
+    test "re-renders Tianzige canvas immediately when toggling theme with default palette", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/character")
+
+      render_hook(view, "theme-changed", %{"theme" => "dark"})
+      dark_html = await_render(view)
+
+      [_, dark_canvas_src] =
+        Regex.run(~r/id="playground-render-image"[^>]+src="([^"]+)"/, dark_html)
+
+      render_hook(view, "theme-changed", %{"theme" => "light"})
+      light_html = await_render(view)
+
+      [_, light_canvas_src] =
+        Regex.run(~r/id="playground-render-image"[^>]+src="([^"]+)"/, light_html)
+
+      assert dark_canvas_src != light_canvas_src
+    end
   end
 end

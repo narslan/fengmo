@@ -7,14 +7,21 @@ Added
 - Custom Palette Support (config/config.exs, README.md):
 - Updated :blendend_palette dependency to support loading custom JSON color palettes from user-configured directories (priv/palettes).
 - Added a commented :blendend_palette configuration block in config/config.exs and documented custom palette setup in README.md.
-- Fix License of Fandol Kai in assets_manifest.json
+
+Fixed
+
+- Immediate Theme Synchronization Across `blendend` Canvases (FengmoWeb.DictionaryLive, FengmoWeb.CharacterLive):
+- Fixed a theme comparison bug in handle_event("theme-changed", ...) where :theme was assigned to the socket before comparing against the previous theme, causing `blendend` canvases to skip re-rendering when toggling between light and dark modes with the default palette.
+- Added unique DOM id attributes (dict-entry-#{entry.id} and compound-card-#{compound.id}) in dictionary_live.html.heex so LiveView updates rendered PNG src attributes immediately in place.
+- Added LiveView integration regression tests in DictionaryLiveTest and CharacterLiveTest verifying immediate `blendend` canvas re-rendering on theme toggles.
+- Change License of Fandol Kai to GPL in assets_manifest.json
 
 ## [0.4.0]- 2026-12-25
 
 ### Added
 
 - Blend2D Dictionary & Compound Cards (Fengmo.Renderer):
-- Added render_dictionary_entry_card/2 and render_compound_card/2 to typeset CC-CEDICT dictionary entries and related vocabulary cards onto blendend canvases using Fandol Kai for headwords, Alegreya (Italic) for tone-marked Pinyin, Maple Mono for bracketed numbered Pinyin, and Alegreya Sans for wrapped English definitions.
+- Added render_dictionary_entry_card/2 and render_compound_card/2 to typeset CC-CEDICT dictionary entries and related vocabulary cards onto `blendend` canvases using Fandol Kai for headwords, Alegreya (Italic) for tone-marked Pinyin, Maple Mono for bracketed numbered Pinyin, and Alegreya Sans for wrapped English definitions.
 - Traditional Chinese Font Fallback & Line Wrapping (Fengmo.BlendendText):
 - Added automatic glyph-level fallback from Fandol Kai to LXGW WenKai TC (Regular) when rendering Traditional Chinese characters missing from Fandol Kai.
 - Extended font_pair/2 to accept custom Latin font families (Alegreya, Alegreya Sans, Maple Mono) and added greedy multiline wrap_text/4 with "…" truncation.
@@ -67,7 +74,7 @@ Added
 
 ### Added
 
-- Swatches Studio (/swatches): Interactive palette showcase backed by BlendendPalette, featuring a live Tianzige (永) and cumulative stroke-order preview rendered with blendend.
+- Swatches Studio (/swatches): Interactive palette showcase backed by BlendendPalette, featuring a live Tianzige (永) and cumulative stroke-order preview rendered with `blendend`.
 - Curated Semantic Palettes (fengmo.json): 10 curated light and dark calligraphy themes (xuan_paper, cako_scroll, tsu_indigo, ju_vermilion, qing_celadon, ink_stone, night_lacquer, midnight_indigo, bronze_patina, and obsidian_gold) with explicit background, stroke, ink, border, and grid roles.
 - Global Canvas Palette Sync: Ability to apply any Swatches palette across all LiveView canvases via localStorage (fengmo_active_palette), with automatic light/dark theme harmonization when switching page themes.
 - Visual Swatch History Badges: Rendered fixed-size (64×18) Blendend color strip badges in the Swatches history bar.

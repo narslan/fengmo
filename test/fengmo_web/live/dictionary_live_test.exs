@@ -50,14 +50,16 @@ defmodule FengmoWeb.DictionaryLiveTest do
     :ok
   end
 
-  defp await_cards_render(view, attempts \\ 40) do
+  defp await_cards_render(view, prev_html \\ nil, attempts \\ 40) do
     html = render(view)
+    has_png? = html =~ "data:image/png;base64,"
+    changed? = is_nil(prev_html) or html != prev_html
 
-    if html =~ "data:image/png;base64," or attempts <= 0 do
+    if (has_png? and changed?) or attempts <= 0 do
       html
     else
       Process.sleep(15)
-      await_cards_render(view, attempts - 1)
+      await_cards_render(view, prev_html, attempts - 1)
     end
   end
 
@@ -133,7 +135,11 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
+      assert has_element?(
+               view,
+               ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']"
+             )
+
       assert has_element?(view, ".compound-card-canvas img[src^='data:image/png;base64,']")
       assert has_element?(view, ".badge", "2 matches")
     end
@@ -148,12 +154,23 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
+      assert has_element?(
+               view,
+               ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']"
+             )
+
       refute has_element?(view, ".compound-card-canvas")
-      assert has_element?(view, ".empty-state", "Enter a Chinese character or word to render compound cards.")
+
+      assert has_element?(
+               view,
+               ".empty-state",
+               "Enter a Chinese character or word to render compound cards."
+             )
     end
 
-    test "navigates and updates cards when clicking a compound card or definition card", %{conn: conn} do
+    test "navigates and updates cards when clicking a compound card or definition card", %{
+      conn: conn
+    } do
       {:ok, view, _html} = live(conn, ~p"/dictionary")
       await_cards_render(view)
 
@@ -175,7 +192,12 @@ defmodule FengmoWeb.DictionaryLiveTest do
       await_cards_render(view)
 
       stale_ref = make_ref()
-      send(view.pid, {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"}, %{-999 => "STALE_COMPOUND"}})
+
+      send(
+        view.pid,
+        {:dictionary_cards_rendered, stale_ref, %{-999 => "STALE_ENTRY"},
+         %{-999 => "STALE_COMPOUND"}}
+      )
 
       html = render(view)
       refute html =~ "STALE_ENTRY"
@@ -189,9 +211,39 @@ defmodule FengmoWeb.DictionaryLiveTest do
 
       await_cards_render(view)
 
-      assert has_element?(view, ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']")
+      assert has_element?(
+               view,
+               ".dict-entry-card-btn.has-canvas img[src^='data:image/png;base64,']"
+             )
+
       assert has_element?(view, ".entry-actions .char-stroke-link", "钟")
       assert has_element?(view, ".entry-actions .char-stroke-link", "鐘")
+    end
+
+    test "re-renders entry and compound PNG cards immediately when toggling theme with default palette",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/dictionary")
+
+      render_hook(view, "theme-changed", %{"theme" => "dark"})
+      dark_html = await_cards_render(view)
+
+      [_, dark_entry_src] =
+        Regex.run(~r/id="dict-entry-\d+".*?<img[^>]+src="([^"]+)"/s, dark_html)
+
+      [_, dark_compound_src] =
+        Regex.run(~r/id="compound-card-\d+".*?<img[^>]+src="([^"]+)"/s, dark_html)
+
+      render_hook(view, "theme-changed", %{"theme" => "light"})
+      light_html = await_cards_render(view, dark_html)
+
+      [_, light_entry_src] =
+        Regex.run(~r/id="dict-entry-\d+".*?<img[^>]+src="([^"]+)"/s, light_html)
+
+      [_, light_compound_src] =
+        Regex.run(~r/id="compound-card-\d+".*?<img[^>]+src="([^"]+)"/s, light_html)
+
+      assert dark_entry_src != light_entry_src
+      assert dark_compound_src != light_compound_src
     end
   end
 end

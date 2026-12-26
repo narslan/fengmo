@@ -107,6 +107,7 @@ defmodule FengmoWeb.DictionaryLive do
   @impl true
   def handle_event("theme-changed", %{"theme" => theme_str}, socket) do
     theme = if theme_str == "dark", do: :dark, else: :light
+    prev_theme = socket.assigns.theme
     was_synced? = socket.assigns.theme_synced?
 
     {active_palette, palette_updated?} =
@@ -127,7 +128,7 @@ defmodule FengmoWeb.DictionaryLive do
         socket
       end
 
-    if was_synced? and socket.assigns.theme == theme and not palette_updated? do
+    if was_synced? and prev_theme == theme and not palette_updated? do
       {:noreply, socket}
     else
       {:noreply, schedule_cards_render(socket)}

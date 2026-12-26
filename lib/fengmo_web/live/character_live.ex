@@ -153,8 +153,10 @@ defmodule FengmoWeb.CharacterLive do
   end
 
   @impl true
+
   def handle_event("theme-changed", %{"theme" => theme_str}, socket) do
     theme = if theme_str == "dark", do: :dark, else: :light
+    prev_theme = socket.assigns.theme
     was_synced? = socket.assigns.theme_synced?
 
     {active_palette, palette_updated?} =
@@ -177,7 +179,7 @@ defmodule FengmoWeb.CharacterLive do
       end
 
     cond do
-      was_synced? and socket.assigns.theme == theme and not palette_updated? ->
+      was_synced? and prev_theme == theme and not palette_updated? ->
         {:noreply, socket}
 
       socket.assigns.code == "" ->
