@@ -366,5 +366,7 @@ defmodule FengmoWeb.StudioComponents do
 
   defp tab_path("/character", _query, _active_tab), do: "/character"
   defp tab_path("/dictionary", _query, _active_tab), do: "/dictionary"
+  defp tab_path("/swatches", _query, _active_tab), do: "/swatches"
+
   defp tab_path(base, _query, _active_tab), do: base
 end
