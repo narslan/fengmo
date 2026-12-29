@@ -397,10 +397,10 @@ defmodule Fengmo.Renderer do
       pinyin_fonts =
         BlendendText.font_pair(28, latin_family: pinyin_family, latin_style: pinyin_style)
 
-      body_fonts = BlendendText.font_pair(25, latin_family: body_family, latin_style: "Regular")
+      body_fonts = BlendendText.font_pair(36, latin_family: body_family, latin_style: "Regular")
 
       sense_num_fonts =
-        BlendendText.font_pair(23, latin_family: body_family, latin_style: "Medium")
+        BlendendText.font_pair(30, latin_family: body_family, latin_style: "Medium")
 
       positioned_senses =
         raw_defs
