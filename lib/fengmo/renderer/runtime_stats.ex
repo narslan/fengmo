@@ -20,36 +20,50 @@ defmodule Fengmo.Renderer.RuntimeStats do
     render(data, opts)
   end
 
+   def render(:live, opts) do
+    data = %{
+      build_info: Blendend.Runtime.build_info!(),
+      system_info: Blendend.Runtime.system_info!(),
+      resource_info: Blendend.Runtime.resource_info!(),
+      grouped_stats: Keyword.get_lazy(opts, :grouped_stats, fn -> Telemetry.grouped_stats(5) end)
+    }
+
+    render(data, opts)
+  end
+
   def render(%{} = data, opts) do
-    width = Keyword.get(opts, :width, 780)
+    width = Keyword.get(opts, :width, 820)
     body_family = Keyword.get(opts, :body_family, "Alegreya Sans")
     colors = Renderer.resolve_colors(opts)
 
     build_info = Map.get(data, :build_info) || Blendend.Runtime.build_info!()
     system_info = Map.get(data, :system_info) || Blendend.Runtime.system_info!()
     resource_info = Map.get(data, :resource_info) || Blendend.Runtime.resource_info!()
-    measurements = data |> Map.get(:measurements, []) |> Enum.take(6)
+    groups = data |> Map.get(:grouped_stats, []) |> Enum.take(5)
 
     pad_x = 24
     accent_w = 5
     content_x = pad_x + accent_w + 14
     content_w = width - content_x - pad_x
 
-    meas_header_h = if measurements != [], do: 44, else: 0
-    meas_rows_h = length(measurements) * 28
-    height = 310 + meas_header_h + meas_rows_h
+    # Each group renders 2 rows (sum + avg) + 8px gap between groups
+    group_block_h = 26 * 2 + 8
+    stats_header_h = if groups != [], do: 44, else: 0
+    stats_rows_h = length(groups) * group_block_h
+    height = 310 + stats_header_h + stats_rows_h
 
     Renderer.safe_draw([label: :runtime_stats], fn ->
       title_fonts = BlendendText.font_pair(28, latin_family: body_family, latin_style: "Bold")
       sub_fonts = BlendendText.font_pair(20, latin_family: body_family, latin_style: "Regular")
       section_fonts = BlendendText.font_pair(21, latin_family: body_family, latin_style: "Bold")
-      label_fonts = BlendendText.font_pair(20, latin_family: body_family, latin_style: "Regular")
-      val_fonts = BlendendText.font_pair(20, latin_family: body_family, latin_style: "Medium")
+      label_fonts = BlendendText.font_pair(19, latin_family: body_family, latin_style: "Regular")
+      val_fonts = BlendendText.font_pair(19, latin_family: body_family, latin_style: "Medium")
 
       draw width, height do
         clear(fill: colors.bg)
         rect(0, 0, accent_w, height, fill: colors.active)
 
+        # --- Header & Memory Gauges (unchanged) ---
         version_str = "Blend2D #{BuildInfo.version(build_info)} (#{build_info.build_type})"
         BlendendText.draw_text(title_fonts, content_x, 40, version_str, fill: colors.ink)
 
@@ -100,29 +114,39 @@ defmodule Fengmo.Renderer.RuntimeStats do
 
         BlendendText.draw_text(val_fonts, content_x, 282, pipeline_line, fill: colors.active)
 
-        if measurements != [] do
+        # --- Aggregated Renderer Timings (Sum & Avg per Renderer) ---
+        if groups != [] do
           line(content_x, 304, width - pad_x, 304, stroke: colors.divider, stroke_width: 1.5)
 
-          BlendendText.draw_text(section_fonts, content_x, 332, "Recent Render Measurements",
+          BlendendText.draw_text(
+            section_fonts,
+            content_x,
+            332,
+            "Renderer Timings (Sum & Average)",
             fill: colors.ink
           )
 
-          Enum.each(Enum.with_index(measurements), fn {%Measurement{} = m, idx} ->
-            y = 360 + idx * 28
-            label_str = to_string(m.label || :unnamed)
-            ms_str = "#{Measurement.duration_ms(m)} ms"
-            vm_delta = format_signed_bytes(m.deltas.vm_used)
-            jit_delta = format_signed_int(m.deltas.dynamic_pipeline_count)
+          Enum.each(Enum.with_index(groups), fn {g, idx} ->
+            base_y = 362 + idx * group_block_h
 
-            BlendendText.draw_text(label_fonts, content_x, y, label_str, fill: colors.ink)
-            BlendendText.draw_text(val_fonts, content_x + 250, y, ms_str, fill: colors.active)
-
-            BlendendText.draw_text(
+            draw_stat_line(
               label_fonts,
-              content_x + 370,
-              y,
-              "VM #{vm_delta}   JIT #{jit_delta}",
-              fill: colors.muted
+              val_fonts,
+              colors,
+              content_x,
+              base_y,
+              "#{g.label}_sum (×#{g.count})",
+              g.sum
+            )
+
+            draw_stat_line(
+              label_fonts,
+              val_fonts,
+              colors,
+              content_x,
+              base_y + 26,
+              "#{g.label}_avg",
+              g.avg
             )
           end)
         end
@@ -130,6 +154,15 @@ defmodule Fengmo.Renderer.RuntimeStats do
       |> Renderer.handle_draw_result()
     end)
   end
+
+  defp draw_stat_line(label_fonts, val_fonts, colors, x, y, name, stats) do
+    BlendendText.draw_text(label_fonts, x, y, name, fill: colors.ink)
+    BlendendText.draw_text(val_fonts, x + 330, y, "#{stats.duration_ms} ms", fill: colors.active)
+
+    mem_str = "VM #{format_signed_bytes(stats.vm_used)}   JIT #{format_signed_int(stats.jit)}"
+    BlendendText.draw_text(label_fonts, x + 455, y, mem_str, fill: colors.muted)
+  end
+
 
   defp draw_memory_row(label_fonts, val_fonts, colors, x, width, y, title, used, reserved, meta) do
     ratio = if reserved > 0, do: min(used / reserved, 1.0), else: 0.0

@@ -39,9 +39,9 @@ defmodule FengmoWeb.RuntimeModalHook do
 
   defp refresh_modal(socket) do
     palette = socket.assigns[:active_palette] || socket.assigns[:theme] || :light
-    measurements = Telemetry.recent(6)
+    grouped_stats = Telemetry.grouped_stats(5)
 
-    case Renderer.render_runtime_stats(%{measurements: measurements}, palette: palette) do
+    case Renderer.render_runtime_stats(%{grouped_stats: grouped_stats}, palette: palette) do
       {:ok, base64} ->
         socket
         |> assign(:runtime_modal_image, base64)

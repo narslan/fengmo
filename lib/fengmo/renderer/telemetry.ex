@@ -61,4 +61,45 @@ defmodule Fengmo.Renderer.Telemetry do
       if last_key != :"$end_of_table", do: :ets.delete(@table, last_key)
     end
   end
+
+    @max_entries 200
+
+  @doc """
+  Groups recent measurements by renderer `:label`, returning a list of maps sorted
+  by most recent activity, each containing `:label`, `:count`, `:sum`, and `:avg`.
+  """
+  @spec grouped_stats(pos_integer()) :: [map()]
+  def grouped_stats(limit \\ 8) do
+    @max_entries
+    |> recent()
+
+    |> Enum.group_by(&(&1.label || :unnamed))
+    |> Enum.map(fn {label, items} ->
+      count = length(items)
+      latest_ts = items |> Enum.map(& &1.timestamp_us) |> Enum.max()
+
+      sum_us = Enum.sum(Enum.map(items, & &1.duration_us))
+      sum_vm = Enum.sum(Enum.map(items, & &1.deltas.vm_used))
+      sum_jit = Enum.sum(Enum.map(items, & &1.deltas.dynamic_pipeline_count))
+
+      %{
+        label: label,
+        count: count,
+        latest_ts: latest_ts,
+        sum: %{
+          duration_ms: Float.round(sum_us / 1_000.0, 2),
+          vm_used: sum_vm,
+          jit: sum_jit
+        },
+        avg: %{
+          duration_ms: Float.round(sum_us / count / 1_000.0, 2),
+          vm_used: round(sum_vm / count),
+          jit: round(sum_jit / count)
+        }
+      }
+    end)
+    |> Enum.sort_by(& &1.latest_ts, :desc)
+    |> Enum.take(limit)
+  end
+
 end
