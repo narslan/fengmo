@@ -61,9 +61,13 @@ defmodule Fengmo.Renderer do
     to: Fengmo.Renderer.Swatches,
     as: :render
 
-  defdelegate render_runtime_stats(data \\ :live, opts \\ []),
+  defdelegate render_runtime_stats(opts \\ []),
     to: Fengmo.Renderer.RuntimeStats,
-    as: :render
+    as: :render_dynamic
+
+  defdelegate render_runtime_system_info(opts \\ []),
+    to: Fengmo.Renderer.RuntimeStats,
+    as: :render_system
 
   # --- Shared Drawing Helpers for Submodules ---
   @doc """
@@ -106,7 +110,6 @@ defmodule Fengmo.Renderer do
       kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
     end
   end
-
 
   def handle_draw_result({:ok, base64}) when is_binary(base64), do: {:ok, base64}
   def handle_draw_result({:error, reason}), do: {:error, format_reason(reason)}

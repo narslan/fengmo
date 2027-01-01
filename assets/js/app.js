@@ -6,6 +6,44 @@ import topbar from "../vendor/topbar";
 
 const PALETTE_STORAGE_KEY = "fengmo_active_palette";
 
+// In assets/js/app.js inside your Hooks object:
+const RUNTIME_FOOTER_KEY = "fengmo:show_runtime_footer";
+
+window.isRuntimeFooterEnabled = () => {
+  const saved = localStorage.getItem(RUNTIME_FOOTER_KEY);
+  return saved === null ? true : saved === "true";
+};
+
+RuntimeFooterPref = {
+  mounted() {
+    this.pushEvent("sync-runtime-footer-pref", {
+      enabled: window.isRuntimeFooterEnabled()
+    });
+
+    this.handleEvent("set-runtime-footer-pref", ({ enabled }) => {
+      localStorage.setItem(RUNTIME_FOOTER_KEY, String(Boolean(enabled)));
+      window.dispatchEvent(
+        new CustomEvent("fengmo:runtime-footer-changed", { detail: { enabled } })
+      );
+    });
+
+    this._onStorage = (e) => {
+      if (e.key === RUNTIME_FOOTER_KEY) {
+        this.pushEvent("sync-runtime-footer-pref", {
+          enabled: window.isRuntimeFooterEnabled()
+        });
+      }
+    };
+    window.addEventListener("storage", this._onStorage);
+  },
+
+  destroyed() {
+    window.removeEventListener("storage", this._onStorage);
+  }
+};
+
+
+
 const SearchHistory = {
   historyKey() {
     return this.el.dataset.historyKey || "fengmo_character_history";
@@ -104,7 +142,7 @@ const csrfToken = document
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
-  hooks: { ...colocatedHooks, SearchHistory, AudioPlayer },
+  hooks: { ...colocatedHooks, SearchHistory, AudioPlayer, RuntimeFooterPref },
 });
 
 topbar.config({ barColors: { 0: "#29d" }, shadowColor: "rgba(0, 0, 0, .3)" });

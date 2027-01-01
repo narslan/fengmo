@@ -1,4 +1,4 @@
-defmodule FengmoWeb.SwatchesLive do
+defmodule FengmoWeb.SettingsLive do
   use FengmoWeb, :live_view
 
   alias FengmoWeb.StudioComponents
@@ -33,6 +33,7 @@ defmodule FengmoWeb.SwatchesLive do
       |> assign(:swatch_badges, %{})
       |> assign(:history_restored?, false)
       |> assign(:active_canvas_palette, nil)
+      |> assign(:system_info_image, nil)
       |> assign(:error, nil)
       |> assign(
         selected_source: @curated_source,
@@ -266,10 +267,17 @@ defmodule FengmoWeb.SwatchesLive do
         qualified = "#{@curated_source}:#{name}"
         {img, err} = render_swatches(palette)
 
+        system_info_image =
+          case Fengmo.Renderer.render_runtime_system_info(palette: palette) do
+            {:ok, b64} -> b64
+            _ -> nil
+          end
+
         socket =
           socket
           |> assign(:form, build_form(name))
           |> assign(:image_base64, img)
+          |> assign(:system_info_image, system_info_image)
           |> assign(:error, err)
           |> assign(:active_palette, palette)
           |> ensure_badges_rendered([qualified])
@@ -284,6 +292,7 @@ defmodule FengmoWeb.SwatchesLive do
         socket
         |> assign(:form, build_form(name))
         |> assign(:image_base64, nil)
+        |> assign(:system_info_image, nil)
         |> assign(:error, "Palette not found")
         |> assign(:active_palette, nil)
     end

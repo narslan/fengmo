@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Live Blend2D Runtime Telemetry Footer (`Fengmo.Renderer.RuntimeStats` & `RuntimeFooterHook`)**: Instrumented `Fengmo.Renderer.safe_draw/2` with `Blendend.Runtime.measure/2` and `:telemetry` events (`[:fengmo, :renderer, :draw]`), aggregated per-renderer `sum` and `avg` durations/memory deltas in an ETS ring buffer (`Fengmo.Renderer.Telemetry`), and rendered a live telemetry footer across studio LiveViews.
+- **Static Blend2D Build & Host System Info Card**: Added `Fengmo.Renderer.render_runtime_system_info/1` to display Blend2D version, build mode, compiler, supported SIMD features, and host CPU details on the Settings page.
+- **Persistent Footer Telemetry Toggle**: Added a `localStorage`-synced toggle (`RuntimeFooterPref` hook) inside the System Info card header to show or collapse the live footer telemetry canvas across sessions.
+
+### Changed
+- **Renamed Swatches Tab to Settings**: Updated the navigation label from `Swatches` to `Settings` to reflect its expanded role managing both color palettes and runtime telemetry preferences.
+
 ## [0.4.2]- 2026-01-27
 
 ### Changed

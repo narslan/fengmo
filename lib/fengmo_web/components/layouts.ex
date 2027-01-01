@@ -26,20 +26,44 @@ defmodule FengmoWeb.Layouts do
 
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
+  attr :runtime_footer_image, :string, default: nil
+  attr :show_runtime_footer?, :boolean, default: true
 
   attr :current_scope, :map,
     default: nil,
-    doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
+    doc: "the current [scope](https://hexdocs.pm)"
 
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header></header>
+    <header id="runtime-footer-sync" phx-hook="RuntimeFooterPref"></header>
 
     <main class="app-shell">
       {render_slot(@inner_block)}
     </main>
+
+    <footer :if={@show_runtime_footer? and @runtime_footer_image} class="app-shell runtime-footer">
+      <div class="card">
+        <div class="card-header">
+          <span class="hint-text">Live Blend2D Telemetry</span>
+          <div class="chip-row">
+            <button type="button" phx-click="refresh-runtime-stats" class="glyph-chip is-latin">
+              Refresh
+            </button>
+            <button type="button" phx-click="clear-runtime-stats" class="glyph-chip is-latin">
+              Reset
+            </button>
+          </div>
+        </div>
+        <div class="canvas-stage" style="min-height: auto;">
+          <img
+            src={"data:image/png;base64,#{@runtime_footer_image}"}
+            alt="Blend2D Runtime Telemetry"
+          />
+        </div>
+      </div>
+    </footer>
 
     <.flash_group flash={@flash} />
     """

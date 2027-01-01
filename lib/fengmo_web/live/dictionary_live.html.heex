@@ -1,11 +1,11 @@
-<Layouts.app flash={@flash}>
+<Layouts.app
+  flash={@flash}
+  runtime_footer_image={@runtime_footer_image}
+  show_runtime_footer?={@show_runtime_footer?}
+>
   <div class="app-shell">
     <StudioComponents.studio_header
       active_tab={@active_tab}
-      runtime_modal_open?={@runtime_modal_open?}
-      runtime_modal_image={@runtime_modal_image}
-      runtime_modal_error={@runtime_modal_error}
-      active_tab={:dictionary}
       query={@code}
     >
       <:history_bar>

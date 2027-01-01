@@ -1,7 +1,11 @@
-<Layouts.app flash={@flash}>
+<Layouts.app
+  flash={@flash}
+  runtime_footer_image={@runtime_footer_image}
+  show_runtime_footer?={@show_runtime_footer?}
+>
   <div class="app-shell">
     <StudioComponents.studio_header
-      active_tab={:swatches}
+      active_tab={:settings}
       query={@code}
       history_key="fengmo_swatches_history"
     >
@@ -104,6 +108,40 @@
                 <p class="hint-text">
                   {if @error, do: @error, else: "Select a palette to render."}
                 </p>
+              </div>
+            <% end %>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>System Info</h2>
+
+            <button
+              type="button"
+              phx-click="toggle-runtime-footer"
+              class="badge"
+              aria-pressed={to_string(@show_runtime_footer?)}
+              style="cursor: pointer;"
+            >
+              <span>
+                {if @show_runtime_footer?,
+                  do: "Footer Telemetry: On",
+                  else: "Footer Telemetry: Off"}
+              </span>
+            </button>
+          </div>
+
+          <div class="canvas-stage">
+            <%= if @system_info_image do %>
+              <img
+                src={"data:image/png;base64," <> @system_info_image}
+                alt="System info image"
+              />
+            <% else %>
+              <div class="empty-state">
+                <p>System info image</p>
+                <p class="hint-text"></p>
               </div>
             <% end %>
           </div>
