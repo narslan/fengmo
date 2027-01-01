@@ -46,9 +46,9 @@ defmodule Fengmo.Renderer.Swatches do
   defp compose_preview(main_b64, steps, palette) do
     width = 588
     height = 312
-    bg = Renderer.resolve_colors(palette: palette)
+    %{bg: bg} = Renderer.resolve_colors(palette: palette)
 
-    try do
+    Renderer.safe_draw(fn ->
       main_img = main_b64 |> Base.decode64!() |> Blendend.Image.from_data!()
 
       step_imgs =
@@ -69,10 +69,8 @@ defmodule Fengmo.Renderer.Swatches do
           draw_png(step_img, sx, sy)
         end)
       end
-    catch
-      kind, reason ->
-        {:error, Exception.format(kind, reason, __STACKTRACE__)}
-    end
+      |> Renderer.handle_draw_result()
+    end)
   end
 
   defp load_sample_strokes(glyph) do
