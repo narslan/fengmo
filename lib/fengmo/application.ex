@@ -7,8 +7,10 @@ defmodule Fengmo.Application do
 
   @impl true
   def start(_type, _args) do
+    Fengmo.Renderer.Telemetry.attach()
     children = [
       FengmoWeb.Telemetry,
+
       Fengmo.Repo,
       {Ecto.Migrator,
        repos: Application.fetch_env!(:fengmo, :ecto_repos), skip: skip_migrations?()},

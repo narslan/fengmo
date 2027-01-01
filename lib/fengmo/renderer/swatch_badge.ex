@@ -15,7 +15,7 @@ defmodule Fengmo.Renderer.SwatchBadge do
     %{border: border_color} = Renderer.resolve_colors(palette: palette)
     step_w = width / length(swatches)
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :swatch_badge], fn ->
       draw width, height do
         clear(fill: rgb(0, 0, 0, 0))
 

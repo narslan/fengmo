@@ -17,7 +17,7 @@ defmodule Fengmo.Renderer.CharacterTianZiGe do
     padding = Keyword.get(opts, :padding, 28)
     colors = Renderer.resolve_colors(opts)
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :character_tianzige], fn ->
       paths = Enum.map(strokes, &Renderer.build_stroke_path(&1, size, padding))
 
       draw size, size do

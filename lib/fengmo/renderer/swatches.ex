@@ -48,7 +48,7 @@ defmodule Fengmo.Renderer.Swatches do
     height = 312
     %{bg: bg} = Renderer.resolve_colors(palette: palette)
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :swatches], fn ->
       main_img = main_b64 |> Base.decode64!() |> Blendend.Image.from_data!()
 
       step_imgs =

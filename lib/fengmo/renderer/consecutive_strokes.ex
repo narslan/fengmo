@@ -19,7 +19,7 @@ defmodule Fengmo.Renderer.ConsecutiveStrokes do
     colors = Renderer.resolve_colors(opts)
     total = length(strokes)
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :consecutive_strokes], fn ->
       paths = Enum.map(strokes, &Renderer.build_stroke_path(&1, size, padding))
 
       1..total

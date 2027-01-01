@@ -39,7 +39,7 @@ defmodule Fengmo.Renderer.DictionaryCompoundCard do
     line_height = 33
     bottom_pad = 20
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :dictionary_compound_card], fn ->
       head_fonts = BlendendText.font_pair(42, latin_family: body_family, latin_style: "Regular")
       trad_fonts = BlendendText.font_pair(32, latin_family: body_family, latin_style: "Regular")
 

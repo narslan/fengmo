@@ -21,6 +21,7 @@ defmodule FengmoWeb.Router do
     live "/character", CharacterLive, :index
     live "/swatches", SwatchesLive, :index
     live "/dictionary", DictionaryLive, :index
+    live "/debug/runtime", RuntimeDebugLive
   end
 
   # Other scopes may use custom stacks.

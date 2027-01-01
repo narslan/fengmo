@@ -45,7 +45,7 @@ defmodule Fengmo.Renderer.DictionaryEntry do
     bottom_pad = 22
     indent_w = 34
 
-    Renderer.safe_draw(fn ->
+    Renderer.safe_draw([label: :dictionary_entry], fn ->
       head_fonts = BlendendText.font_pair(46, latin_family: body_family, latin_style: "Regular")
       trad_fonts = BlendendText.font_pair(35, latin_family: body_family, latin_style: "Regular")
 

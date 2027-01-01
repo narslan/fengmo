@@ -26,7 +26,7 @@ defmodule Fengmo.Renderer.ComponentIcon do
         stroke_color: colors.stroke
       )
     else
-      Renderer.safe_draw(fn ->
+      Renderer.safe_draw([label: :component_icon],fn ->
         fonts = BlendendText.font_pair(round(size * 0.6))
 
         draw size, size do

@@ -61,15 +61,52 @@ defmodule Fengmo.Renderer do
     to: Fengmo.Renderer.Swatches,
     as: :render
 
-  # --- Shared Drawing Helpers for Submodules ---
+  defdelegate render_runtime_stats(data \\ :live, opts \\ []),
+    to: Fengmo.Renderer.RuntimeStats,
+    as: :render
 
-  def safe_draw(fun) do
+  # --- Shared Drawing Helpers for Submodules ---
+  @doc """
+  Executes a Blend2D drawing closure safely while measuring execution time
+  and Blend2D memory/pipeline deltas via `Blendend.Runtime.measure/2`.
+
+  Emits `[:fengmo, :renderer, :draw]` telemetry events with the `%Measurement{}`.
+  """
+  @spec safe_draw(keyword(), (-> result)) :: result | {:error, String.t()} when result: var
+  def safe_draw(opts \\ [], fun)
+
+  def safe_draw(fun, []) when is_function(fun, 0), do: safe_draw([], fun)
+
+  def safe_draw(opts, fun) when is_list(opts) and is_function(fun, 0) do
+    label = Keyword.get(opts, :label, :unnamed)
+
     try do
-      fun.()
+      {result, %Blendend.Runtime.Measurement{} = measurement} =
+        Blendend.Runtime.measure(fun, label: label)
+
+      :telemetry.execute(
+        [:fengmo, :renderer, :draw],
+        %{
+          duration_us: measurement.duration_us,
+          vm_used: measurement.after.vm_used,
+          vm_used_delta: measurement.deltas.vm_used,
+          zm_used: measurement.after.zm_used,
+          dynamic_pipeline_count: measurement.after.dynamic_pipeline_count,
+          dynamic_pipeline_delta: measurement.deltas.dynamic_pipeline_count
+        },
+        %{
+          label: label,
+          measurement: measurement,
+          status: if(match?({:ok, _}, result), do: :ok, else: :error)
+        }
+      )
+
+      result
     catch
       kind, reason -> {:error, format_failure(kind, reason, __STACKTRACE__)}
     end
   end
+
 
   def handle_draw_result({:ok, base64}) when is_binary(base64), do: {:ok, base64}
   def handle_draw_result({:error, reason}), do: {:error, format_reason(reason)}

@@ -30,7 +30,7 @@ defmodule Fengmo.Renderer.AncientScript do
         {:seal, "小篆 · Seal"}
       ]
 
-      Renderer.safe_draw(fn ->
+      Renderer.safe_draw([label: :ancient_script], fn ->
         ancient_fonts = BlendendText.fonts_ancient(round(cell_size * 0.56))
         label_fonts = BlendendText.font_pair(14, latin_style: "Regular")
         fallback_fonts = BlendendText.font_pair(round(cell_size * 0.32), latin_style: "Regular")
