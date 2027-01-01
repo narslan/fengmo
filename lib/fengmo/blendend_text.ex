@@ -168,7 +168,7 @@ defmodule Fengmo.BlendendText do
 
   @doc """
   Draws mixed Han/Latin text onto the active `Blendend.Draw` canvas, switching between
-  `fonts.han`, `fonts.han_fallback` (`Cw Te Xq Kai Zh`), and `fonts.latin` per run and
+  `fonts.han`, `fonts.han_fallback` (`LXGWWenKaiTC-Regular.ttf`), and `fonts.latin` per run and
   advancing the horizontal cursor accurately.
   """
   @spec draw_text(font_pair(), number(), number(), String.t(), keyword()) :: :ok
