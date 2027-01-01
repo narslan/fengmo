@@ -49,6 +49,7 @@ defmodule FengmoWeb.SwatchesLive do
   end
 
   @impl true
+  @spec handle_event(<<_::48, _::_*8>>, any(), any()) :: {:noreply, any()}
   def handle_event("change", %{"swatches" => %{"name" => name}}, socket) do
     {:noreply, apply_palette_selection(socket, name)}
   end

@@ -3,6 +3,7 @@ defmodule FengmoWeb.RuntimeDebugLive do
 
   alias Fengmo.Renderer
   alias Fengmo.Renderer.Telemetry
+  alias FengmoWeb.StudioComponents
 
   @auto_refresh_ms 2_000
 
@@ -11,6 +12,7 @@ defmodule FengmoWeb.RuntimeDebugLive do
     socket =
       socket
       |> assign(:active_tab, :debug)
+      |> assign(:code, "")
       |> assign(:theme, :light)
       |> assign(:active_palette, nil)
       |> assign(:auto_refresh?, false)
@@ -34,6 +36,12 @@ defmodule FengmoWeb.RuntimeDebugLive do
   end
 
   @impl true
+  def handle_event("clear-history", _params, socket) do
+    Telemetry.clear()
+    {:noreply, refresh_stats(socket)}
+  end
+
+  @impl true
   def handle_event("toggle-auto-refresh", _params, socket) do
     next? = not socket.assigns.auto_refresh?
 
@@ -48,6 +56,11 @@ defmodule FengmoWeb.RuntimeDebugLive do
   def handle_event("theme-changed", %{"theme" => theme_str}, socket) do
     theme = if theme_str == "dark", do: :dark, else: :light
     {:noreply, socket |> assign(:theme, theme) |> refresh_stats()}
+  end
+
+  @impl true
+  def handle_event("restore-history", _params, socket) do
+    {:noreply, socket}
   end
 
   @impl true
@@ -93,49 +106,47 @@ defmodule FengmoWeb.RuntimeDebugLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-4xl px-4 py-8 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 class="text-xl font-semibold tracking-tight">Blend2D Runtime Telemetry</h1>
-          <p class="text-sm opacity-75">
-            Live native memory pools, JIT pipeline cache, and recent render timings
-            <span :if={@last_updated}>· Updated <%= @last_updated %></span>
-          </p>
+    <div class="app-shell">
+      <StudioComponents.studio_header active_tab={@active_tab} />
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Blend2D Runtime Telemetry</h2>
+            <span :if={@last_updated} class="hint-text">Updated {@last_updated}</span>
+          </div>
+
+          <div class="chip-row">
+            <button type="button" phx-click="refresh" class="glyph-chip is-latin">
+              Refresh
+            </button>
+
+            <button type="button" phx-click="clear-history" class="glyph-chip is-latin">
+              Clear History
+            </button>
+
+            <button
+              type="button"
+              phx-click="toggle-auto-refresh"
+              class="glyph-chip is-latin"
+              aria-pressed={to_string(@auto_refresh?)}
+            >
+              {if @auto_refresh?, do: "Auto-Refresh: ON (2s)", else: "Auto-Refresh: OFF"}
+            </button>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            phx-click="refresh"
-            class="rounded-md border px-3 py-1.5 text-sm font-medium hover:opacity-80"
-          >
-            Refresh Now
-          </button>
-
-          <button
-            type="button"
-            phx-click="toggle-auto-refresh"
-            class={[
-              "rounded-md border px-3 py-1.5 text-sm font-medium",
-              @auto_refresh? && "bg-rose-600 text-white border-rose-600"
-            ]}
-          >
-            <%= if @auto_refresh?, do: "Auto-Refresh: ON (2s)", else: "Auto-Refresh: OFF" %>
-          </button>
+        <div :if={@error} class="alert-error">
+          {@error}
         </div>
-      </div>
 
-      <div :if={@error} class="rounded-md border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-600">
-        <%= @error %>
-      </div>
-
-      <div :if={@stats_image} class="overflow-hidden rounded-lg border shadow-sm">
-        <img
-          src={"data:image/png;base64,#{@stats_image}"}
-          alt="Blend2D Runtime Telemetry Card"
-          class="w-full h-auto block"
-        />
-      </div>
+        <div :if={@stats_image} class="canvas-stage">
+          <img
+            src={"data:image/png;base64,#{@stats_image}"}
+            alt="Blend2D Runtime Telemetry Card"
+          />
+        </div>
+      </section>
     </div>
     """
   end

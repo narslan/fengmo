@@ -4,13 +4,15 @@ defmodule FengmoWeb.StudioComponents do
   components across Characters, Dictionary, and Swatches views.
   """
   use FengmoWeb, :html
-
-  attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches]
+  attr :active_tab, :atom, required: true, values: [:character, :dictionary, :swatches, :debug]
   attr :query, :string, default: nil
   attr :history_key, :string, default: nil
   attr :title, :string, default: "fèngmò (凤墨 / 鳳墨)"
   attr :subtitle, :string, default: "fèngmò • Chinese Character Interface"
   attr :description, :string, default: nil
+  attr :runtime_modal_open?, :boolean, default: false
+  attr :runtime_modal_image, :string, default: nil
+  attr :runtime_modal_error, :string, default: nil
 
   slot :history_bar
   slot :inner_block
@@ -58,7 +60,25 @@ defmodule FengmoWeb.StudioComponents do
             >
               <span>Swatches</span>
             </.link>
+
+            <.link
+              navigate={tab_path("/debug/runtime", @query, @active_tab)}
+              class="tab-link"
+              aria-current={@active_tab == :debug && "page"}
+            >
+              <span>Runtime</span>
+            </.link>
           </nav>
+
+          <button
+            :if={@active_tab != :debug}
+            type="button"
+            phx-click="open-runtime-modal"
+            class="tab-link"
+            title="Inspect live Blend2D runtime telemetry"
+          >
+            <span>Stats</span>
+          </button>
 
           <.theme_switcher />
         </div>
@@ -66,8 +86,15 @@ defmodule FengmoWeb.StudioComponents do
 
       {render_slot(@inner_block)}
     </header>
+
+    <.runtime_stats_modal
+      show={@runtime_modal_open?}
+      image_base64={@runtime_modal_image}
+      error={@runtime_modal_error}
+    />
     """
   end
+
 
   def theme_switcher(assigns) do
     ~H"""
@@ -313,6 +340,54 @@ defmodule FengmoWeb.StudioComponents do
     """
   end
 
+  attr :show, :boolean, default: false
+  attr :image_base64, :string, default: nil
+  attr :error, :string, default: nil
+  attr :on_close, :string, default: "close-runtime-modal"
+  attr :on_refresh, :string, default: "refresh-runtime-modal"
+
+  def runtime_stats_modal(assigns) do
+    ~H"""
+    <div
+      :if={@show}
+      class="modal-backdrop"
+      phx-window-keydown={@on_close}
+      phx-key="escape"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="runtime-modal-title"
+    >
+      <div class="modal-dialog" phx-click-away={@on_close}>
+        <div class="modal-header">
+          <h3 id="runtime-modal-title">Blend2D Runtime Telemetry</h3>
+
+          <div class="modal-actions">
+            <button type="button" phx-click={@on_refresh} class="glyph-chip is-latin">
+              Refresh
+            </button>
+            <button type="button" phx-click={@on_close} class="glyph-chip is-latin">
+              Close (Esc)
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <div :if={@error} class="alert-error">
+            {@error}
+          </div>
+
+          <div :if={@image_base64} class="canvas-stage">
+            <img
+              src={"data:image/png;base64,#{@image_base64}"}
+              alt="Blend2D Runtime Telemetry Card"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
   @doc """
   Prepends a non-empty term to navigation history, deduplicating and capping at `limit` items.
   """
@@ -362,11 +437,14 @@ defmodule FengmoWeb.StudioComponents do
 
   defp default_history_key(:swatches), do: "fengmo_swatches_history"
   defp default_history_key(:dictionary), do: "fengmo_dictionary_history"
+  defp default_history_key(:debug), do: "fengmo_character_history"
+
   defp default_history_key(_), do: "fengmo_character_history"
 
   defp tab_path("/character", _query, _active_tab), do: "/character"
   defp tab_path("/dictionary", _query, _active_tab), do: "/dictionary"
   defp tab_path("/swatches", _query, _active_tab), do: "/swatches"
+  defp tab_path("/debug/runtime", _query, _active_tab), do: "/debug/runtime"
 
   defp tab_path(base, _query, _active_tab), do: base
 end

@@ -1,26 +1,28 @@
 defmodule Fengmo.Renderer.Telemetry do
   @moduledoc """
   Captures recent `[:fengmo, :renderer, :draw]` measurements in an ETS ring buffer
-  so `Fengmo.Renderer.RuntimeStats` can display live render metrics.
+  for `Fengmo.Renderer.RuntimeStats` and `FengmoWeb.RuntimeDebugLive`.
   """
   @table :fengmo_renderer_measurements
-  @max_entries 20
+  @max_entries 25
 
   def attach do
     if :ets.whereis(@table) == :undefined do
       :ets.new(@table, [:ordered_set, :public, :named_table, write_concurrency: true])
     end
 
-    :telemetry.attach(
-      "fengmo-renderer-stats",
-      [:fengmo, :renderer, :draw],
-      &__MODULE__.handle_event/4,
-      nil
-    )
+    case :telemetry.attach(
+           "fengmo-renderer-stats",
+           [:fengmo, :renderer, :draw],
+           &__MODULE__.handle_event/4,
+           nil
+         ) do
+      :ok -> :ok
+      {:error, :already_exists} -> :ok
+    end
   end
 
   def handle_event([:fengmo, :renderer, :draw], _measurements, %{measurement: m}, _config) do
-    # Avoid recording RuntimeStats rendering itself unless desired
     unless m.label == :runtime_stats do
       key = {-m.timestamp_us, System.unique_integer([:monotonic])}
       :ets.insert(@table, {key, m})
@@ -28,9 +30,8 @@ defmodule Fengmo.Renderer.Telemetry do
     end
   end
 
-  @doc "Returns the most recent `limit` `%Blendend.Runtime.Measurement{}` structs."
   @spec recent(pos_integer()) :: [Blendend.Runtime.Measurement.t()]
-  def recent(limit \\ 6) do
+  def recent(limit \\ 8) do
     case :ets.whereis(@table) do
       :undefined ->
         []
@@ -41,6 +42,15 @@ defmodule Fengmo.Renderer.Telemetry do
         |> Enum.take(limit)
         |> Enum.map(&elem(&1, 1))
     end
+  end
+
+  @spec clear() :: :ok
+  def clear do
+    if :ets.whereis(@table) != :undefined do
+      :ets.delete_all_objects(@table)
+    end
+
+    :ok
   end
 
   defp trim do

@@ -1,18 +1,11 @@
 defmodule Fengmo.Renderer.RuntimeStats do
   @behaviour Fengmo.Renderer
   use Blendend.Draw
-  alias Blendend.Runtime.{BuildInfo, Measurement, ResourceInfo, SystemInfo}
+  alias Blendend.Runtime.{BuildInfo, Measurement}
   alias Fengmo.{BlendendText, Renderer}
+  alias Fengmo.Renderer.Telemetry
 
   @impl true
-  @doc """
-  Renders Blend2D runtime build, system, memory resource, and render measurement
-  telemetry onto a Blend2D debug card.
-
-  `data` may be:
-    * `:live` — queries `Blendend.Runtime.build_info!/0`, `system_info!/0`, and `resource_info!/0` directly
-    * a map with optional `:build_info`, `:system_info`, `:resource_info`, and `:measurements` (`[Measurement.t()]`)
-  """
   @spec render(:live | map(), keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def render(data \\ :live, opts \\ [])
 
@@ -21,7 +14,7 @@ defmodule Fengmo.Renderer.RuntimeStats do
       build_info: Blendend.Runtime.build_info!(),
       system_info: Blendend.Runtime.system_info!(),
       resource_info: Blendend.Runtime.resource_info!(),
-      measurements: Keyword.get(opts, :measurements, [])
+      measurements: Keyword.get_lazy(opts, :measurements, fn -> Telemetry.recent(6) end)
     }
 
     render(data, opts)
@@ -42,7 +35,6 @@ defmodule Fengmo.Renderer.RuntimeStats do
     content_x = pad_x + accent_w + 14
     content_w = width - content_x - pad_x
 
-    # Dynamic height based on whether recent measurements are included
     meas_header_h = if measurements != [], do: 44, else: 0
     meas_rows_h = length(measurements) * 28
     height = 310 + meas_header_h + meas_rows_h
@@ -56,11 +48,8 @@ defmodule Fengmo.Renderer.RuntimeStats do
 
       draw width, height do
         clear(fill: colors.bg)
-
-        # Left calligraphy accent bar
         rect(0, 0, accent_w, height, fill: colors.active)
 
-        # --- Header: Blend2D Version & Host CPU ---
         version_str = "Blend2D #{BuildInfo.version(build_info)} (#{build_info.build_type})"
         BlendendText.draw_text(title_fonts, content_x, 40, version_str, fill: colors.ink)
 
@@ -76,12 +65,10 @@ defmodule Fengmo.Renderer.RuntimeStats do
 
         line(content_x, 108, width - pad_x, 108, stroke: colors.divider, stroke_width: 1.5)
 
-        # --- Memory & Pipeline Section ---
         BlendendText.draw_text(section_fonts, content_x, 138, "Runtime Memory & JIT Pipelines",
           fill: colors.ink
         )
 
-        # Virtual Memory Gauge
         draw_memory_row(
           label_fonts,
           val_fonts,
@@ -95,7 +82,6 @@ defmodule Fengmo.Renderer.RuntimeStats do
           "#{resource_info.vm_block_count} blocks · overhead #{format_bytes(resource_info.vm_overhead)}"
         )
 
-        # Zeroed Memory Gauge
         draw_memory_row(
           label_fonts,
           val_fonts,
@@ -109,13 +95,11 @@ defmodule Fengmo.Renderer.RuntimeStats do
           "#{resource_info.zm_block_count} blocks · overhead #{format_bytes(resource_info.zm_overhead)}"
         )
 
-        # JIT Pipelines & Max Image Limits
         pipeline_line =
           "Cached JIT Pipelines: #{resource_info.dynamic_pipeline_count}   ·   Max Image: #{build_info.max_image_size}px   ·   Max Threads: #{build_info.max_thread_count}"
 
         BlendendText.draw_text(val_fonts, content_x, 282, pipeline_line, fill: colors.active)
 
-        # --- Recent Render Measurements Table (Optional) ---
         if measurements != [] do
           line(content_x, 304, width - pad_x, 304, stroke: colors.divider, stroke_width: 1.5)
 

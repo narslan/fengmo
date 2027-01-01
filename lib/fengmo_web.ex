@@ -50,9 +50,12 @@ defmodule FengmoWeb do
     quote do
       use Phoenix.LiveView
 
+      on_mount FengmoWeb.RuntimeModalHook
+
       unquote(html_helpers())
     end
   end
+
 
   def live_component do
     quote do
@@ -106,4 +109,7 @@ defmodule FengmoWeb do
   defmacro __using__(which) when is_atom(which) do
     apply(__MODULE__, which, [])
   end
+
+
+
 end
