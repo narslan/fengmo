@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2]- 2026-01-27
+
+### Changed
+- **Modularized Blend2D Renderer (`Fengmo.Renderer`)**: Extracted monolithic rendering routines into dedicated submodules under `Fengmo.Renderer.*` (`AncientScript`, `CharacterTianZiGe`, `ConsecutiveStrokes`, `ComponentIcon`, `DictionaryEntry`, `DictionaryCompoundCard`, `SwatchBadge`, and `Swatches`) implementing the `Fengmo.Renderer` `@behaviour`.
+- **Centralized Canvas Primitives & Palette Resolution**: Consolidated SVG stroke path parsing (`build_stroke_path/3`), Tianzige grid drawing (`draw_tianzige_grid/3`), safe Blend2D execution (`safe_draw/1`), and `BlendendPalette` theme/color resolution (`resolve_colors/1`, `resolve_color/1`) inside `Fengmo.Renderer` with `defdelegate` public entrypoints.
+- **Unified Swatch Rendering**: Moved `SwatchBadge` and `Swatches` under the `Fengmo.Renderer` namespace and updated `FengmoWeb.SwatchesLive` to render badges and palette previews through `Fengmo.Renderer`.
+
 ## [0.4.1]- 2026-12-26
 
 Added
