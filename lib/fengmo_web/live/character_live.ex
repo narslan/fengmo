@@ -433,10 +433,7 @@ defmodule FengmoWeb.CharacterLive do
   end
 
   defp resolve_render_palette(socket) do
-    case socket.assigns[:active_palette] do
-      %BlendendPalette{} = p -> p
-      nil -> socket.assigns.theme
-    end
+    socket.assigns[:active_palette] || socket.assigns.theme
   end
 
   @impl true

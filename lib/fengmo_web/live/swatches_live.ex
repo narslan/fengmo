@@ -1,8 +1,8 @@
 defmodule FengmoWeb.SwatchesLive do
   use FengmoWeb, :live_view
 
-  alias Fengmo.SwatchBadge
   alias FengmoWeb.StudioComponents
+  alias Fengmo.Renderer
 
   @swatches_history_key "fengmo_swatches_history"
   @max_history 5
@@ -308,21 +308,21 @@ defmodule FengmoWeb.SwatchesLive do
 
   defp render_badge(qualified) do
     with {:ok, palette} <- BlendendPalette.fetch(qualified),
-         {:ok, base64} <- SwatchBadge.render(palette, width: 64, height: 18, radius: 4) do
+         {:ok, base64} <- Renderer.render_swatch_badge(palette, width: 64, height: 18, radius: 4) do
       {:ok, base64}
     end
-  end
-
-  defp build_form(name) do
-    to_form(%{"name" => name}, as: :swatches)
   end
 
   defp render_swatches(nil), do: {nil, nil}
 
   defp render_swatches(%BlendendPalette{} = palette) do
-    case Fengmo.Swatches.render(palette) do
+    case Renderer.render_palette_preview(palette) do
       {:ok, base64} -> {base64, nil}
       {:error, reason} -> {nil, inspect(reason)}
     end
+  end
+
+  defp build_form(name) do
+    to_form(%{"name" => name}, as: :swatches)
   end
 end

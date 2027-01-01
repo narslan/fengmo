@@ -1,12 +1,6 @@
-defmodule Fengmo.Swatches do
-  @moduledoc """
-  Renders a compact Tianzige (田字格) canvas preview and sample multi-stroke
-  character using the selected `BlendendPalette` so users can immediately see
-  how a palette looks on calligraphy grids and stroke order steps.
-  """
+defmodule Fengmo.Renderer.Swatches do
+  @behaviour Fengmo.Renderer
   use Blendend.Draw
-
-  alias Fengmo.Dictionary
   alias Fengmo.Renderer
 
   @default_sample_glyph "永"
@@ -17,6 +11,8 @@ defmodule Fengmo.Swatches do
     "M 665 575 Q 625 530 572 488 Q 558 478 572 495 Q 618 552 652 605 Q 668 625 685 608 Q 698 592 665 575 Z",
     "M 518 515 Q 585 425 668 335 Q 725 278 795 245 Q 815 236 792 228 Q 742 215 695 218 Q 668 220 648 248 Q 585 342 505 498 Q 498 512 518 515 Z"
   ]
+
+  @impl true
 
   @doc """
   Renders a side-by-side preview of the palette applied to:
@@ -50,9 +46,9 @@ defmodule Fengmo.Swatches do
   defp compose_preview(main_b64, steps, palette) do
     width = 588
     height = 312
-    bg = resolve_bg_color(palette)
+    %{bg: bg} = Renderer.resolve_colors(palette: palette)
 
-    try do
+    Renderer.safe_draw(fn ->
       main_img = main_b64 |> Base.decode64!() |> Blendend.Image.from_data!()
 
       step_imgs =
@@ -73,9 +69,14 @@ defmodule Fengmo.Swatches do
           draw_png(step_img, sx, sy)
         end)
       end
-    catch
-      kind, reason ->
-        {:error, Exception.format(kind, reason, __STACKTRACE__)}
+      |> Renderer.handle_draw_result()
+    end)
+  end
+
+  defp load_sample_strokes(glyph) do
+    case Fengmo.Dictionary.get_character(glyph) do
+      %{strokes: [_ | _] = strokes} -> strokes
+      _ -> @fallback_strokes
     end
   end
 
@@ -83,27 +84,4 @@ defmodule Fengmo.Swatches do
     c = Blendend.Draw.get_canvas()
     Blendend.Canvas.blit_image!(c, img, x * 1.0, y * 1.0)
   end
-
-  defp load_sample_strokes(glyph) do
-    case Dictionary.get_character(glyph) do
-      %{strokes: [_ | _] = strokes} -> strokes
-      _ -> @fallback_strokes
-    end
-  end
-
-  defp resolve_bg_color(%BlendendPalette{background: "#" <> _ = hex}), do: parse_hex_rgb(hex)
-  defp resolve_bg_color(%BlendendPalette{theme: :dark}), do: rgb(38, 35, 32)
-  defp resolve_bg_color(_), do: rgb(250, 248, 245)
-
-  defp parse_hex_rgb("#" <> <<r::binary-size(2), g::binary-size(2), b::binary-size(2)>>) do
-    with {ri, ""} <- Integer.parse(r, 16),
-         {gi, ""} <- Integer.parse(g, 16),
-         {bi, ""} <- Integer.parse(b, 16) do
-      rgb(ri, gi, bi)
-    else
-      _ -> rgb(250, 248, 245)
-    end
-  end
-
-  defp parse_hex_rgb(_), do: rgb(250, 248, 245)
 end
